@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ait Dada | محل عيد دادة والماكلة السريعة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- مكتبة قراءة كود بار بالكاميرا (نسخة مستقرة وسريعة) -->
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #f59e0b;
+      --food-color: #dc2626;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    /* الهيدر */
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1100px;
+      margin: 0 auto 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 6px; letter-spacing: 0.5px; }
+    .header-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn-sm {
+      border: none;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+      position: relative;
+    }
+    .btn-quick { background: var(--accent); color: #1e293b; }
+    .btn-complaint { background: #fee2e2; color: #b91c1c; }
+    .btn-top-a {
+      background: #ffffff;
+      color: #15803d;
+      border: 1.5px solid #86efac;
+      font-weight: 800;
+      min-width: 34px;
+      justify-content: center;
+    }
+    .btn-header-cart {
+      background: #0f172a;
+      color: #fff;
+      border: 1.5px solid var(--accent);
+      transition: transform 0.2s ease, background 0.2s;
+    }
+    .btn-header-cart.bump {
+      animation: cartBump 0.35s ease;
+    }
+    @keyframes cartBump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.14); background: #0f766e; }
+      100% { transform: scale(1); }
+    }
+    .cart-header-badge {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.72rem;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+    }
+    .btn-admin { background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+    .notif-badge {
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+    }
+    .notif-badge.show { display: inline-flex; }
+
+    /* القائمة الرئيسية (محل عيد دادة + قائمة الماكلة) */
+    .main-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .nav-tab {
+      border: 2px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      padding: 10px 8px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .nav-tab.active-store { background: #fff; color: var(--primary-dark); border-color: #fff; }
+    .nav-tab.active-food { background: var(--food-color); color: #fff; border-color: #fff; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 14px; }
+
+    /* بانر الإشهار باللوغو */
+    .logo-promo-banner {
+      background: #ffffff;
+      border: 2px solid #22c55e;
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.1);
+    }
+    .logo-promo-img {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .logo-promo-text { flex: 1; }
+    .logo-promo-title { font-size: 1.05rem; font-weight: 800; color: #15803d; }
+    .logo-promo-sub { font-size: 0.84rem; color: #475569; margin-top: 2px; font-weight: 600; }
+
+    /* الأقسام الفرعية */
+    .categories { display: flex; gap: 8px; overflow-x: auto; padding: 6px 2px 12px; scrollbar-width: none; }
+    .categories::-webkit-scrollbar { display: none; }
+    .cat-btn {
+      flex: 0 0 auto;
+      background: #fff;
+      border: 1.5px solid #e2e8f0;
+      color: var(--text);
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .food-mode .cat-btn.active { background: var(--food-color); border-color: var(--food-color); }
+
+    /* شريط البحث + زر كود بار */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .search-box {
+      flex: 1;
+      padding: 11px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 0.94rem;
+      outline: none;
+      background: #fff;
+    }
+    .search-box:focus { border-color: var(--primary); }
+    .btn-scan-search {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 0 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* شبكة المنتوجات */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #e2e8f0;
+      position: relative;
+    }
+    .card-img-wrap { width: 100%; height: 145px; background: #f1f5f9; position: relative; overflow: hidden; }
+    .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .badge { position: absolute; top: 8px; right: 8px; background: rgba(15, 23, 42, 0.78); color: #fff; font-size: 0.7rem; padding: 3px 8px; border-radius: 8px; font-weight: 700; }
+    .barcode-tag { font-size: 0.72rem; color: #64748b; margin-top: 2px; font-family: monospace; }
+    .card-body { padding: 10px; display: flex; flex-direction: column; flex: 1; justify-content: space-between; gap: 8px; }
+    .card-title { font-weight: 700; font-size: 0.92rem; line-height: 1.35; }
+    .card-price { font-weight: 800; color: var(--primary); font-size: 1.05rem; }
+    .food-mode .card-price { color: var(--food-color); }
+    .btn-add { width: 100%; border: none; background: var(--primary); color: #fff; padding: 9px; border-radius: 10px; font-weight: 700; cursor: pointer; transition: transform 0.12s; }
+    .btn-add:active { transform: scale(0.96); }
+    .food-mode .btn-add { background: var(--food-color); }
+    .btn-edit-prod {
+      width: 100%;
+      border: 1.5px dashed var(--accent);
+      background: #fffbeb;
+      color: #92400e;
+      padding: 6px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      margin-top: 5px;
+    }
+
+    /* شريط الإبلاغ عن مشكل أسفل الصفحة */
+    .report-footer-box {
+      margin-top: 24px;
+      background: #fff;
+      border: 1.5px solid #fecaca;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .complaint-card {
+      background: #fef2f2;
+      border: 1.5px solid #fecaca;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+    .complaint-card.unread {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12);
+    }
+    .complaint-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* حركة طيران المنتوج للسلة */
+    .fly-dot {
+      position: fixed;
+      z-index: 9999;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      transition: all 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* النوافذ المنبثقة */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.7);
+      z-index: 200;
+      justify-content: center;
+      align-items: flex-end;
+      padding: 10px;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 540px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    /* نافذة الإشهار اليومي المنبثقة فوق الصفحة الرئيسية */
+    #dailyAdModal {
+      align-items: center;
+      z-index: 280;
+    }
+    #dailyAdModal .modal-box {
+      max-width: 420px;
+      padding: 0;
+      overflow: hidden;
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 20px 45px rgba(0,0,0,0.35);
+      animation: popIn 0.28s ease;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.88); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .daily-ad-top {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      background: #0f172a;
+    }
+    .daily-ad-top img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .daily-ad-close {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .daily-ad-tag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .daily-ad-body {
+      padding: 16px;
+      text-align: center;
+    }
+    .daily-ad-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #0f766e;
+      margin-bottom: 4px;
+    }
+    .daily-ad-sub {
+      font-size: 0.86rem;
+      color: #475569;
+      margin-bottom: 10px;
+    }
+    .daily-ad-prod-name {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #1e293b;
+    }
+    .daily-ad-price {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #dc2626;
+      margin: 6px 0 14px;
+    }
+    .daily-ad-dismiss {
+      width: 100%;
+      background: #f1f5f9;
+      color: #475569;
+      border: none;
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    /* صندوق التحكم في الإشهار اليومي داخل لوحة المالك */
+    .ad-settings-box {
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 14px;
+    }
+    .ad-settings-box h4 {
+      font-size: 0.88rem;
+      color: #92400e;
+      margin-bottom: 8px;
+    }
+    .ad-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .ad-mode-tab {
+      padding: 7px 6px;
+      border: 1.5px solid #f59e0b;
+      background: #fff;
+      color: #92400e;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .ad-mode-tab.active {
+      background: #d97706;
+      color: #fff;
+      border-color: #d97706;
+    }
+
+    /* صندوق الأرقام المسموحة لفتح محل جديد داخل لوحة المالك */
+    .invites-box {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 14px;
+    }
+    .invites-box h4 {
+      font-size: 0.88rem;
+      color: #1d4ed8;
+      margin-bottom: 8px;
+    }
+    .invite-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin: 0 0 6px 6px;
+    }
+    .invite-del-btn {
+      border: none;
+      background: #fee2e2;
+      color: #b91c1c;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    /* درج السلة ينفتح من اليمين */
+    #cartModal {
+      justify-content: flex-start;
+      align-items: stretch;
+      padding: 0;
+    }
+    #cartModal .modal-box {
+      max-width: 390px;
+      width: 90%;
+      max-height: 100vh;
+      height: 100vh;
+      border-radius: 18px 0 0 18px;
+      animation: slideFromRight 0.25s ease;
+    }
+    @keyframes slideFromRight {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .close-btn { background: #f1f5f9; border: none; width: 34px; height: 34px; border-radius: 50%; font-size: 1.1rem; cursor: pointer; font-weight: 800; }
+
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9; gap: 10px; }
+    .qty-controls { display: flex; align-items: center; gap: 8px; }
+    .qty-btn { width: 28px; height: 28px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; font-weight: 800; cursor: pointer; }
+
+    .form-group { margin-bottom: 11px; }
+    .form-group label { display: block; font-weight: 700; font-size: 0.86rem; margin-bottom: 4px; }
+    .form-control { width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 0.92rem; }
+    .btn-whatsapp { width: 100%; background: #16a34a; color: #fff; border: none; padding: 12px; border-radius: 12px; font-size: 0.98rem; font-weight: 800; cursor: pointer; }
+    .btn-change-pin-link {
+      width: 100%;
+      background: #f1f5f9;
+      color: #0369a1;
+      border: 1.5px solid #bae6fd;
+      padding: 9px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .order-error {
+      display: none;
+      background: #fee2e2;
+      border: 1.5px solid #ef4444;
+      color: #b91c1c;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    /* شريط الاشتراك 200 درهم */
+    .sub-box {
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      line-height: 1.55;
+    }
+
+    /* صندوق التحكم في أرقام الواتساب داخل لوحة المالك */
+    .wa-settings-box {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 14px;
+    }
+    .wa-settings-box h4 {
+      font-size: 0.88rem;
+      color: #166534;
+      margin-bottom: 8px;
+    }
+    .wa-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* نتائج محرك البحث داخل الطلب السريع */
+    .quick-search-results {
+      max-height: 190px;
+      overflow-y: auto;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      background: #f8fafc;
+      margin-bottom: 10px;
+      padding: 6px;
+    }
+    .quick-res-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fff;
+      padding: 7px 9px;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      border: 1px solid #e2e8f0;
+    }
+    .quick-res-item:last-child { margin-bottom: 0; }
+    .quick-res-item img { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+    .quick-res-info { flex: 1; min-width: 0; }
+    .quick-res-name { font-weight: 700; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quick-res-price { font-size: 0.78rem; font-weight: 800; color: var(--primary); }
+    .quick-summary-box {
+      background: #f0fdfa;
+      border: 1.5px solid #5eead4;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+    }
+    .quick-summary-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .quick-summary-total {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 1rem;
+      color: #0f766e;
+      border-top: 1px dashed #99f6e4;
+      padding-top: 6px;
+      margin-top: 6px;
+    }
+
+    /* تبويبات بوابة لوحة التحكم */
+    .gate-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+    .gate-tabs.owner-unlocked { grid-template-columns: 1fr 1fr 1fr; }
+    .gate-tab { padding: 8px 4px; border: 1.5px solid #cbd5e1; background: #f8fafc; border-radius: 10px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+    .gate-tab.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .gate-pane { display: none; }
+    .gate-pane.active { display: block; }
+
+    /* لوحة التحكم */
+    .account-bar {
+      background: #f0fdfa;
+      border: 1.5px solid #5eead4;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .vendor-card {
+      background: #fffbeb;
+      border: 1.5px solid #fde68a;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+    .vendor-card.stopped {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+    .vendor-status-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      margin-right: 4px;
+    }
+    .status-active { background: #dcfce7; color: #166534; }
+    .status-stopped { background: #fee2e2; color: #b91c1c; }
+    .vendor-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .vendor-prods-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #d97706;
+    }
+    .vendor-prod-mini {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 6px 8px;
+      margin-top: 6px;
+    }
+    .vendor-prod-mini img {
+      width: 38px;
+      height: 38px;
+      border-radius: 7px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .owner-pill {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      margin-top: 2px;
+    }
+    .admin-prod-row {
