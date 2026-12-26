@@ -25,10 +25,7 @@
     .btn-quick { background: var(--accent); color: #1e293b; }
     .btn-complaint { background: #fee2e2; color: #b91c1c; }
     .btn-header-cart { background: #0f172a; color: #fff; border: 1.5px solid var(--accent); }
-    .btn-header-invoice {
-      background: #ecfeff; color: #0f766e; border: 1px solid #99f6e4;
-      padding: 6px 8px; font-size: 0.74rem; border-radius: 9px;
-    }
+    .btn-header-invoice { background: #ecfeff; color: #0f766e; border: 1px solid #99f6e4; padding: 6px 8px; font-size: 0.74rem; border-radius: 9px; }
     .cart-header-badge { background: var(--accent); color: #0f172a; font-weight: 800; font-size: 0.72rem; min-width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
     .btn-admin { background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
     .notif-badge { background: #ef4444; color: #fff; font-size: 0.7rem; font-weight: 800; min-width: 18px; height: 18px; border-radius: 999px; display: none; align-items: center; justify-content: center; padding: 0 5px; }
@@ -168,7 +165,7 @@
     </div>
   </main>
 
-  <!-- نافذة الإشهار اليومي (تغطي الشاشة ويمكن إغلاقها) -->
+  <!-- نافذة الإشهار اليومي -->
   <div id="dailyPromoModal" class="modal" style="z-index:230;">
     <div class="modal-box promo-overlay-box">
       <div class="modal-header">
@@ -185,7 +182,7 @@
     </div>
   </div>
 
-  <!-- الفاتورة (للمالك فقط) -->
+  <!-- الفاتورة -->
   <div id="invoiceModal" class="modal" style="z-index:240;">
     <div class="modal-box">
       <div class="modal-header no-print">
@@ -406,7 +403,7 @@
 
   <script>
     const OWNER_UNLOCK_PHONE = "0641816185";
-    const DEFAULT_ADMIN_PIN_FALLBACK = "1234";
+    const DEFAULT_ADMIN_PIN = "1234";
     let WHATSAPP_STORE = localStorage.getItem("aitdada_wa_store_v3") || "212720651500";
     let WHATSAPP_FOOD = localStorage.getItem("aitdada_wa_food_v3") || "212656756062";
     let dailyPromo = JSON.parse(localStorage.getItem("aitdada_daily_promo_v3") || "null") || { active: false, productId: null, title: "", desc: "", img: "1000361508.jpg" };
@@ -424,7 +421,7 @@
       {id:8,ownerId:"main",barcode:"",section:"food",category:"ساندويتش",name:"ساندويتش دجاج مشوي",price:25,img:"https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=400"}
     ];
 
-    let remoteAdminPinHash = localStorage.getItem("aitdada_admin_pin_hash_v3") || "";
+    let remoteAdminPin = localStorage.getItem("aitdada_admin_pin_v3") || DEFAULT_ADMIN_PIN;
     let changePinMode = "admin";
     let allowedInvites = JSON.parse(localStorage.getItem("aitdada_allowed_invites_v3") || "[]");
     let storeRequests = JSON.parse(localStorage.getItem("aitdada_store_requests_v3") || "[]");
@@ -433,15 +430,6 @@
     let products = JSON.parse(localStorage.getItem("aitdada_products_v3") || "null") || DEFAULT_PRODUCTS.slice();
     let currentSection = "store", currentCategory = "الكل", currentUser = null, cart = [], quickCart = [];
     let lastInvoiceText = "", btPrinterChar = null, html5QrCode = null, isScannerRunning = false;
-
-    async function hashPin(pin) {
-      const clean = String(pin || "").trim();
-      if (crypto?.subtle) {
-        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("aitdada_salt:" + clean));
-        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-      }
-      return "fallback:" + clean;
-    }
 
     function normalizeWaNumber(v) {
       let d = String(v || "").replace(/\D/g, "");
@@ -453,7 +441,7 @@
     function normalizeCode(v) { return String(v || "").trim().toUpperCase(); }
 
     function saveAll() {
-      if (remoteAdminPinHash) localStorage.setItem("aitdada_admin_pin_hash_v3", remoteAdminPinHash);
+      localStorage.setItem("aitdada_admin_pin_v3", remoteAdminPin);
       localStorage.setItem("aitdada_allowed_invites_v3", JSON.stringify(allowedInvites));
       localStorage.setItem("aitdada_store_requests_v3", JSON.stringify(storeRequests));
       localStorage.setItem("aitdada_vendors_v3", JSON.stringify(vendors));
@@ -500,26 +488,18 @@
       }
       openQuickOrderModal();
     }
-
     function dismissDailyPromo() {
       const key = (dailyPromo.title || "") + "|" + (dailyPromo.desc || "") + "|" + (dailyPromo.productId || "");
       promoDismissedFor = key;
       sessionStorage.setItem("aitdada_promo_dismissed", key);
       closeModal("dailyPromoModal");
     }
-
     function updatePromoPreview(src) {
       const img = document.getElementById("promoPreviewImg");
       const status = document.getElementById("promoPreviewStatus");
       if (!img || !status) return;
-      if (src) {
-        img.src = src;
-        img.style.display = "block";
-        status.textContent = src.startsWith("data:image") ? "✅ صورة محملة من الهاتف جاهزة للنشر" : "✅ رابط صورة جاهز";
-      } else {
-        img.style.display = "none";
-        status.textContent = "لا توجد صورة مختارة";
-      }
+      if (src) { img.src = src; img.style.display = "block"; status.textContent = src.startsWith("data:image") ? "✅ صورة محملة من الهاتف جاهزة للنشر" : "✅ رابط صورة جاهز"; }
+      else { img.style.display = "none"; status.textContent = "لا توجد صورة مختارة"; }
     }
     function updatePromoPreviewFromInput() { updatePromoPreview((document.getElementById("promoImgInput").value || "").trim()); }
     function clearPromoImage() {
@@ -560,7 +540,6 @@
         showToast("✅ تم تحميل الصورة من الهاتف!");
       } catch (e) { showToast("❌ تعذر قراءة الصورة من الهاتف."); }
     }
-
     function renderDailyPromo() {
       const key = (dailyPromo.title || "") + "|" + (dailyPromo.desc || "") + "|" + (dailyPromo.productId || "");
       const show = dailyPromo && dailyPromo.active && (dailyPromo.title || dailyPromo.desc || dailyPromo.img) && promoDismissedFor !== key;
@@ -571,7 +550,6 @@
       if (dailyPromo.img) { img.src = dailyPromo.img; img.style.display = "block"; } else img.style.display = "none";
       openModal("dailyPromoModal");
     }
-
     async function saveDailyPromo() {
       const selVal = (document.getElementById("promoProductSelect")?.value || "").trim();
       const nextPromo = {
@@ -587,7 +565,6 @@
         catch (e) { showToast("⚠️ فشل النشر في Firestore: " + (e?.code || "")); }
       }
     }
-
     async function saveDeliveryNumbers() {
       const s = normalizeWaNumber(document.getElementById("storeWaInput").value);
       const f = normalizeWaNumber(document.getElementById("foodWaInput").value);
@@ -598,7 +575,6 @@
         catch (e) { showToast("⚠️ فشل الحفظ في Firestore: " + (e?.code || "")); }
       }
     }
-
     async function deleteComplaintItem(id) {
       if (!id) return;
       try {
@@ -607,7 +583,6 @@
         saveAll(); renderComplaints(); showToast("🗑️ تم حذف الشكاية!");
       } catch (e) { showToast("❌ تعذر الحذف: " + (e?.code || "")); }
     }
-
     function buildInvoiceData(source = "cart") {
       const isQuick = source === "quick";
       const items = isQuick ? quickCart : cart;
@@ -657,7 +632,6 @@
         showToast("✅ تمت الطباعة عبر البلوتوث!");
       } catch (e) { btPrinterChar = null; showToast("⚠️ تعذرت الطباعة بالبلوتوث."); }
     }
-
     function switchSection(sec) {
       currentSection = sec; currentCategory = "الكل";
       document.getElementById("tab-store").className = "nav-tab" + (sec === "store" ? " active-store" : "");
@@ -724,7 +698,6 @@
       if (window.aitdadaFirebase?.sendOrder) window.aitdadaFirebase.sendOrder(quickCart, sub + 10, "").catch(() => {});
       window.open(`https://wa.me/${WHATSAPP_FOOD}?text=${encodeURIComponent("طلب سريع\nالاسم: " + name + "\nالمجموع: " + (sub + 10) + " درهم")}`, "_blank");
     }
-
     function openComplaintModal() { document.getElementById("compError").style.display = "none"; const b = document.getElementById("compSubmitBtn"); if (b) { b.disabled = false; b.textContent = "📩 إرسال الشكاية"; } openModal("complaintModal"); }
     async function submitComplaintForm() {
       const err = document.getElementById("compError"), btn = document.getElementById("compSubmitBtn"); err.style.display = "none";
@@ -739,7 +712,6 @@
       } catch (e) { err.textContent = "❌ " + (e?.code || e?.message || "خطأ"); err.style.display = "block"; }
       finally { btn.disabled = false; btn.textContent = "📩 إرسال الشكاية"; }
     }
-
     function switchGateTab(tab) {
       ["admin", "vlogin", "vreg"].forEach(t => {
         document.getElementById("gtab-" + t).classList.toggle("active", t === tab);
@@ -758,18 +730,15 @@
       document.getElementById("gateTabsBar").classList.remove("owner-unlocked");
       switchGateTab("vlogin"); openModal("pinModal");
     }
-
-    async function getEffectiveAdminPinHash() {
-      if (window.aitdadaFirebase?.fetchAdminPinHash) {
+    async function getEffectiveAdminPin() {
+      if (window.aitdadaFirebase?.fetchAdminPin) {
         try {
-          const h = await window.aitdadaFirebase.fetchAdminPinHash();
-          if (h) { remoteAdminPinHash = h; localStorage.setItem("aitdada_admin_pin_hash_v3", h); return h; }
+          const pin = await window.aitdadaFirebase.fetchAdminPin();
+          if (pin) { remoteAdminPin = String(pin).trim(); localStorage.setItem("aitdada_admin_pin_v3", remoteAdminPin); return remoteAdminPin; }
         } catch (e) {}
       }
-      if (remoteAdminPinHash) return remoteAdminPinHash;
-      return await hashPin(DEFAULT_ADMIN_PIN_FALLBACK);
+      return remoteAdminPin || DEFAULT_ADMIN_PIN;
     }
-
     async function verifyAdminPin() {
       const err = document.getElementById("pinError"), btn = document.getElementById("adminLoginBtn");
       err.style.display = "none";
@@ -777,18 +746,15 @@
       if (!entered) { err.textContent = "❌ دخل الرمز السري!"; err.style.display = "block"; return; }
       btn.disabled = true; btn.textContent = "⏳ جاري التحقق...";
       try {
-        const expectedHash = await getEffectiveAdminPinHash();
-        const enteredHash = await hashPin(entered);
-        if (enteredHash !== expectedHash) { err.textContent = "❌ الرمز السري غير صحيح!"; err.style.display = "block"; return; }
+        const expected = await getEffectiveAdminPin();
+        if (entered !== expected) { err.textContent = "❌ الرمز السري غير صحيح!"; err.style.display = "block"; return; }
         currentUser = { id: "main", role: "admin", name: "Ait Dada (المالك)", phone: OWNER_UNLOCK_PHONE, location: "المتجر الرئيسي" };
         document.getElementById("pinInput").value = "";
         closeModal("pinModal"); renderProducts(); openControlPanel();
         if (window.aitdadaFirebase?.startRealtimeAdminSync) window.aitdadaFirebase.startRealtimeAdminSync();
       } finally { btn.disabled = false; btn.textContent = "دخول للوحة التحكم"; }
     }
-
     function toggleStoreRequestForm() { const b = document.getElementById("storeRequestFormBox"); b.style.display = b.style.display === "none" ? "block" : "none"; }
-
     async function sendStoreRequestToOwner() {
       const err = document.getElementById("reqError"), btn = document.getElementById("reqSubmitBtn"); err.style.display = "none";
       const name = document.getElementById("reqName").value.trim(), phone = document.getElementById("reqPhone").value.trim(), activity = document.getElementById("reqActivity").value.trim(), location = document.getElementById("reqLocation").value.trim();
@@ -804,7 +770,6 @@
       } catch (e) { err.textContent = "❌ " + (e?.code || "تعذر الإرسال"); err.style.display = "block"; }
       finally { btn.disabled = false; btn.textContent = "📩 إرسال الطلب للمالك"; }
     }
-
     async function registerVendor() {
       const err = document.getElementById("vRegError"), btn = document.getElementById("vRegBtn"); err.style.display = "none";
       const code = normalizeCode(document.getElementById("vRegInviteCode").value);
@@ -824,18 +789,14 @@
       } catch (e) { err.textContent = "❌ " + (e?.code || "خطأ في التسجيل"); err.style.display = "block"; }
       finally { btn.disabled = false; btn.textContent = "✅ تسجيل المحل (200 درهم)"; }
     }
-
     async function loginVendor() {
       const err = document.getElementById("vLoginError"), btn = document.getElementById("vLoginBtn"); err.style.display = "none";
       const phone = document.getElementById("vLoginPhone").value.trim(), pin = document.getElementById("vLoginPin").value.trim();
-      if (normalizePhone(phone) === OWNER_UNLOCK_PHONE) {
-        const expectedHash = await getEffectiveAdminPinHash();
-        if ((await hashPin(pin)) === expectedHash) {
-          currentUser = { id: "main", role: "admin", name: "Ait Dada (المالك)", phone: OWNER_UNLOCK_PHONE, location: "المتجر الرئيسي" };
-          closeModal("pinModal"); renderProducts(); openControlPanel();
-          if (window.aitdadaFirebase?.startRealtimeAdminSync) window.aitdadaFirebase.startRealtimeAdminSync();
-          return;
-        }
+      if (normalizePhone(phone) === OWNER_UNLOCK_PHONE && pin === (await getEffectiveAdminPin())) {
+        currentUser = { id: "main", role: "admin", name: "Ait Dada (المالك)", phone: OWNER_UNLOCK_PHONE, location: "المتجر الرئيسي" };
+        closeModal("pinModal"); renderProducts(); openControlPanel();
+        if (window.aitdadaFirebase?.startRealtimeAdminSync) window.aitdadaFirebase.startRealtimeAdminSync();
+        return;
       }
       btn.disabled = true; btn.textContent = "⏳ جاري التحقق...";
       try {
@@ -851,13 +812,11 @@
         if (window.aitdadaFirebase?.startVendorLiveWatch) window.aitdadaFirebase.startVendorLiveWatch(v.id);
       } finally { btn.disabled = false; btn.textContent = "دخول لمحلي"; }
     }
-
     function logoutAccount() {
       currentUser = null;
       if (window.aitdadaFirebase?.stopVendorLiveWatch) window.aitdadaFirebase.stopVendorLiveWatch();
       closeModal("adminModal"); renderProducts();
     }
-
     function openControlPanel() {
       const isAdmin = currentUser.role === "admin";
       document.getElementById("accName").textContent = currentUser.name;
@@ -877,8 +836,7 @@
       renderAdminProducts(); openModal("adminModal");
     }
     async function addAllowedInviteCode() {
-      const raw = (document.getElementById("newInviteCodeInput").value || "").trim();
-      const c = normalizeCode(raw);
+      const c = normalizeCode((document.getElementById("newInviteCodeInput").value || "").trim());
       if (!c) { showToast("⚠️ اكتب أي كود (مثلاً 8420 أو VIP)."); return; }
       if (allowedInvites.some(x => normalizeCode(typeof x === "string" ? x : x.code) === c)) { showToast("ℹ️ الكود كاين أصلاً."); return; }
       try {
@@ -892,4 +850,15 @@
     async function deleteInviteCode(code) {
       const target = allowedInvites.find(x => normalizeCode(typeof x === "string" ? x : x.code) === normalizeCode(code));
       if (target?.docId && window.aitdadaFirebase?.deleteInvite) await window.aitdadaFirebase.deleteInvite(target.docId).catch(() => {});
-      allowedInvit
+      allowedInvites = allowedInvites.filter(x => normalizeCode(typeof x === "string" ? x : x.code) !== normalizeCode(code));
+      saveAll(); renderInvites();
+    }
+    function renderInvites() {
+      document.getElementById("allowedInvitesList").innerHTML = allowedInvites.length
+        ? allowedInvites.map(x => { const code = typeof x === "string" ? x : x.code; return `<span class="invite-chip">🎫 ${code} <button type="button" class="invite-del-btn" onclick="deleteInviteCode('${code}')">×</button></span>`; }).join("")
+        : "<p>لا توجد أكواد مفعّلة.</p>";
+    }
+    async function generateCodeForRequest(id) {
+      const r = storeRequests.find(x => String(x.id) === String(id));
+      if (!r) return;
+      const code = "AIT-" + Math.floor(1000 + 
