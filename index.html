@@ -146,7 +146,7 @@
 
   <main class="container" id="mainContainer">
     <div class="logo-promo-banner">
-      <img class="logo-promo-img" src="1000361508.jpg" alt="Ait Dada" onerror="this.style.display='none'">
+      <img class="logo-promo-img" src="1000361508.jpg" alt="Ait Dada" onerror="this.onerror=null;this.src=LOGO_A_FALLBACK;">
       <div>
         <div class="logo-promo-title">Ait Dada — مرحباً بكم!</div>
         <div class="logo-promo-sub">أجود المواد الغذائية، مواد التنظيف، التجميل، والماكلة السريعة حتى لباب الدار.</div>
@@ -172,7 +172,7 @@
         <span class="daily-promo-tag">📢 إشهار اليوم</span>
         <button type="button" class="close-btn" onclick="dismissDailyPromo()" title="إخفاء الإشهار">✕</button>
       </div>
-      <img id="dailyPromoImg" class="promo-overlay-img" src="" alt="إشهار اليوم" onerror="this.style.display='none'">
+      <img id="dailyPromoImg" class="promo-overlay-img" src="1000364557.jpg" alt="إشهار اليوم" onerror="this.onerror=null;this.src=LOGO_A_FALLBACK;">
       <div id="dailyPromoTitle" class="daily-promo-title"></div>
       <div id="dailyPromoDesc" class="daily-promo-desc"></div>
       <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
@@ -321,7 +321,7 @@
           </div>
           <input type="text" id="promoImgInput" class="form-control" style="margin-top:6px;" placeholder="أو حط رابط صورة..." oninput="updatePromoPreviewFromInput()">
           <div class="promo-preview-box">
-            <img id="promoPreviewImg" class="promo-preview-img" src="" alt="معاينة" onerror="this.style.display='none'">
+            <img id="promoPreviewImg" class="promo-preview-img" src="1000364557.jpg" alt="معاينة" onerror="this.onerror=null;this.src=LOGO_A_FALLBACK;">
             <span id="promoPreviewStatus" style="font-size:0.78rem;color:#475569;font-weight:700;">لا توجد صورة مختارة</span>
           </div>
         </div>
@@ -406,7 +406,7 @@
     const DEFAULT_ADMIN_PIN = "1234";
     let WHATSAPP_STORE = localStorage.getItem("aitdada_wa_store_v3") || "212720651500";
     let WHATSAPP_FOOD = localStorage.getItem("aitdada_wa_food_v3") || "212656756062";
-    let dailyPromo = JSON.parse(localStorage.getItem("aitdada_daily_promo_v3") || "null") || { active: false, productId: null, title: "", desc: "", img: "1000361508.jpg" };
+    let dailyPromo = JSON.parse(localStorage.getItem("aitdada_daily_promo_v3") || "null") || { active: true, productId: null, title: "Ait Dada", desc: "أجود المنتوجات والماكلة السريعة حتى لباب الدار", img: "1000364557.jpg" };
     let promoDismissedFor = sessionStorage.getItem("aitdada_promo_dismissed") || "";
     const LOGO_A_FALLBACK = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='22' fill='%23ffffff'/><text x='60' y='86' text-anchor='middle' font-family='Arial,sans-serif' font-size='84' font-weight='900' fill='%2316a34a'>A</text></svg>";
     const CATEGORIES_MAP = {
@@ -859,6 +859,4 @@
         : "<p>لا توجد أكواد مفعّلة.</p>";
     }
     async function generateCodeForRequest(id) {
-      const r = storeRequests.find(x => String(x.id) === String(id));
-      if (!r) return;
-      const code = "AIT-" + Math.floor(1000 + 
+   
