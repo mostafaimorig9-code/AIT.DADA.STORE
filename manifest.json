@@ -1,0 +1,9 @@
+{
+  "name": "AIT DADA STORE",
+  "short_name": "Ait Dada",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#16a34a",
+  "icons": []
+}
