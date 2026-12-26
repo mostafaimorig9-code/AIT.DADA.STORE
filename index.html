@@ -80,7 +80,8 @@
     .gate-pane { display: none; }
     .gate-pane.active { display: block; }
     .account-bar { background: #f0fdfa; border: 1.5px solid #5eead4; padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .invites-box { border-radius: 12px; padding: 11px 12px; margin-bottom: 14px; border: 1.5px solid #cbd5e1; background: #f8fafc; }
+    .invites-box, .delivery-box { border-radius: 12px; padding: 11px 12px; margin-bottom: 14px; border: 1.5px solid #cbd5e1; background: #f8fafc; }
+    .delivery-box { background: #f0f9ff; border-color: #7dd3fc; }
     .invite-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.78rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; margin: 0 0 6px 6px; }
     .vendor-card, .complaint-card, .store-req-card { border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.82rem; border: 1.5px solid #e2e8f0; background: #fffbeb; }
     .vendor-card.stopped { background: #fef2f2; border-color: #fecaca; }
@@ -122,7 +123,6 @@
         <button type="button" id="sideCartBtn" class="btn-sm btn-header-cart" onclick="openModal('cartModal')">
           🛒 السلة <span id="cartCount" class="cart-header-badge">0</span>
         </button>
-        <button type="button" class="btn-sm btn-header-invoice" onclick="openInvoiceModal('cart')" title="إخراج الفاتورة">🧾 فاتورة</button>
         <button type="button" class="btn-sm btn-admin" onclick="openAdminGate()">
           ⚙️ لوحة التحكم <span id="ownerInboxBadge" class="notif-badge">0</span>
         </button>
@@ -154,7 +154,7 @@
     </div>
   </main>
 
-  <!-- الفاتورة -->
+  <!-- الفاتورة (للمالك فقط من داخل لوحة التحكم) -->
   <div id="invoiceModal" class="modal" style="z-index:240;">
     <div class="modal-box">
       <div class="modal-header no-print">
@@ -178,10 +178,7 @@
       <div style="display:flex;justify-content:space-between;font-weight:800;margin:12px 0;"><span>المجموع:</span><span id="cartTotalModal">0 درهم</span></div>
       <div class="form-group"><label>الاسم الكامل *:</label><input type="text" id="custName" class="form-control"></div>
       <div id="cartOrderError" class="order-error"></div>
-      <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
-        <button type="button" class="btn-whatsapp" onclick="sendCartToWhatsApp()">📲 إرسال الطلب عبر واتساب</button>
-        <button type="button" class="btn-sm btn-header-invoice" style="padding:12px;" onclick="openInvoiceModal('cart')">🧾 فاتورة</button>
-      </div>
+      <button type="button" class="btn-whatsapp" onclick="sendCartToWhatsApp()">📲 إرسال الطلب عبر واتساب</button>
     </div>
   </div>
 
@@ -195,10 +192,7 @@
       <div style="font-weight:800;margin-bottom:10px;">المجموع مع التوصيل (+10 دراهم): <span id="quickGrandTotal">10 درهم</span></div>
       <div class="form-group"><label>الاسم *:</label><input type="text" id="quickName" class="form-control"></div>
       <div id="quickOrderError" class="order-error"></div>
-      <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
-        <button type="button" class="btn-whatsapp" onclick="sendQuickToWhatsApp()">📲 إرسال الطلب السريع</button>
-        <button type="button" class="btn-sm btn-header-invoice" style="padding:12px;" onclick="openInvoiceModal('quick')">🧾 فاتورة</button>
-      </div>
+      <button type="button" class="btn-whatsapp" onclick="sendQuickToWhatsApp()">📲 إرسال الطلب السريع</button>
     </div>
   </div>
 
@@ -208,7 +202,7 @@
       <div class="modal-header"><h3>⚠️ شكاية / مشكل</h3><button type="button" class="close-btn" onclick="closeModal('complaintModal')">✕</button></div>
       <div class="form-group"><label>النوع:</label><select id="compType" class="form-control"><option>مشكل في التطبيق</option><option>مشكل في التوصيل</option><option>مشكل مع مول المحل</option><option>مشكل في السلعة</option></select></div>
       <div class="form-group"><label>الاسم *:</label><input type="text" id="compName" class="form-control"></div>
-      <div class="form-group"><label>الهاتف *:</label><input type="tel" id="compPhone" class="form-control"></div>
+      <div class="form-group"><label>رقم الهاتف للتواصل معك *:</label><input type="tel" id="compPhone" class="form-control" placeholder="06XXXXXXXX"></div>
       <div class="form-group"><label>الوصف *:</label><textarea id="compMsg" rows="3" class="form-control"></textarea></div>
       <div id="compError" class="order-error"></div>
       <button type="button" id="compSubmitBtn" class="btn-whatsapp" style="background:#dc2626;" onclick="submitComplaintForm()">📩 إرسال الشكاية</button>
@@ -269,7 +263,25 @@
       <div class="modal-header"><h3 id="adminPanelTitle">⚙️ لوحة التحكم</h3><button type="button" class="close-btn" onclick="closeModal('adminModal')">✕</button></div>
       <div class="account-bar">
         <div><strong id="accName"></strong><div id="accMeta" style="font-size:0.78rem;color:#475569;"></div></div>
-        <button type="button" class="btn-sm" style="background:#fee2e2;color:#b91c1c;" onclick="logoutAccount()">🚪 خروج</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-sm btn-header-invoice" onclick="openInvoiceModal('cart')">🧾 فاتورة السلة</button>
+          <button type="button" class="btn-sm btn-header-invoice" onclick="openInvoiceModal('quick')">🧾 فاتورة سريع</button>
+          <button type="button" class="btn-sm" style="background:#fee2e2;color:#b91c1c;" onclick="logoutAccount()">🚪 خروج</button>
+        </div>
+      </div>
+
+      <!-- إعدادات أرقام التوصيل والمحلات (متزامنة عند الزبناء كاملين عبر Firestore) -->
+      <div id="deliverySettingsSection" class="delivery-box" style="display:none;">
+        <h4>📞 أرقام التوصيل والواتساب (كتتبدل عند الزبناء كاملين):</h4>
+        <div class="form-group" style="margin-top:8px;">
+          <label>رقم المتجر / القائمة الرئيسية:</label>
+          <input type="tel" id="storeWaInput" class="form-control" placeholder="07XXXXXXXX أو 2127XXXXXXXX">
+        </div>
+        <div class="form-group">
+          <label>رقم قائمة الماكلة / الطلب السريع:</label>
+          <input type="tel" id="foodWaInput" class="form-control" placeholder="06XXXXXXXX أو 2126XXXXXXXX">
+        </div>
+        <button type="button" class="btn-whatsapp" style="background:#0284c7;" onclick="saveDeliveryNumbers()">💾 حفظ الأرقام عند جميع الزبناء</button>
       </div>
 
       <div id="invitesSettingsSection" class="invites-box" style="display:none;">
@@ -340,8 +352,8 @@
 
   <script>
     const OWNER_UNLOCK_PHONE = "0641816185";
-    const WHATSAPP_STORE = "212720651500";
-    const WHATSAPP_FOOD = "212656756062";
+    let WHATSAPP_STORE = localStorage.getItem("aitdada_wa_store_v3") || "212720651500";
+    let WHATSAPP_FOOD = localStorage.getItem("aitdada_wa_food_v3") || "212656756062";
     const LOGO_A_FALLBACK = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='22' fill='%23ffffff'/><text x='60' y='86' text-anchor='middle' font-family='Arial,sans-serif' font-size='84' font-weight='900' fill='%2316a34a'>A</text></svg>";
     const CATEGORIES_MAP = {
       store: ["الكل", "المواد الغذائية", "مواد التنظيف", "مواد التجميل"],
@@ -367,6 +379,13 @@
     let btPrinterChar = null;
     let html5QrCode = null, isScannerRunning = false;
 
+    function normalizeWaNumber(v) {
+      let d = String(v || "").replace(/\D/g, "");
+      if (d.startsWith("00212")) d = d.slice(2);
+      if (d.startsWith("0") && d.length === 10) d = "212" + d.slice(1);
+      return d;
+    }
+
     function saveAll() {
       localStorage.setItem("aitdada_admin_pin_v3", adminPin);
       localStorage.setItem("aitdada_allowed_invites_v3", JSON.stringify(allowedInvites));
@@ -374,11 +393,47 @@
       localStorage.setItem("aitdada_vendors_v3", JSON.stringify(vendors));
       localStorage.setItem("aitdada_complaints_v3", JSON.stringify(complaints));
       localStorage.setItem("aitdada_products_v3", JSON.stringify(products));
+      localStorage.setItem("aitdada_wa_store_v3", WHATSAPP_STORE);
+      localStorage.setItem("aitdada_wa_food_v3", WHATSAPP_FOOD);
     }
     function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2800); }
     function openModal(id) { document.getElementById(id).classList.add("open"); }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
     function normalizeCode(v) { return String(v || "").trim().toUpperCase(); }
+
+    async function saveDeliveryNumbers() {
+      const s = normalizeWaNumber(document.getElementById("storeWaInput").value);
+      const f = normalizeWaNumber(document.getElementById("foodWaInput").value);
+      if (!s || !f) { showToast("⚠️ عمّر أرقام المتجر والماكلة مزيان."); return; }
+      WHATSAPP_STORE = s;
+      WHATSAPP_FOOD = f;
+      saveAll();
+      if (window.aitdadaFirebase?.saveSettings) {
+        try {
+          await window.aitdadaFirebase.saveSettings({ whatsappStore: s, whatsappFood: f });
+          showToast("✅ تحفظات الأرقام وتبدّلات عند جميع الزبناء!");
+        } catch (e) {
+          showToast("⚠️ تحفظات محلياً لكن فشل الحفظ في Firestore: " + (e?.code || ""));
+        }
+      } else {
+        showToast("✅ تحفظات الأرقام محلياً.");
+      }
+    }
+
+    async function deleteComplaintItem(id) {
+      if (!id) return;
+      try {
+        if (window.aitdadaFirebase?.deleteComplaint) {
+          await window.aitdadaFirebase.deleteComplaint(String(id));
+        }
+        complaints = complaints.filter(c => String(c.id) !== String(id));
+        saveAll();
+        renderComplaints();
+        showToast("🗑️ تم حذف الشكاية!");
+      } catch (e) {
+        showToast("❌ تعذر الحذف (تأكد أن Rules كتسمح بـ delete): " + (e?.code || ""));
+      }
+    }
 
     function buildInvoiceData(source = "cart") {
       const isQuick = source === "quick";
@@ -393,6 +448,10 @@
     }
 
     function openInvoiceModal(source = "cart") {
+      if (!currentUser || currentUser.role !== "admin") {
+        showToast("⛔ الفاتورة متاحة فقط من داخل لوحة التحكم.");
+        return;
+      }
       const inv = buildInvoiceData(source);
       if (!inv.items.length) {
         showToast("⚠️ السلة فارغة، أضف منتوجاً أولاً لإخراج الفاتورة.");
@@ -548,7 +607,7 @@
       const phone = document.getElementById("compPhone").value.trim();
       const message = document.getElementById("compMsg").value.trim();
       if (!name || !phone || !message) {
-        err.textContent = "⚠️ عمّر جميع الخانات.";
+        err.textContent = "⚠️ عمّر جميع الخانات (بما فيهم رقم الهاتف للتواصل معك).";
         err.style.display = "block";
         return;
       }
@@ -640,8 +699,12 @@
       const isAdmin = currentUser.role === "admin";
       document.getElementById("accName").textContent = currentUser.name;
       document.getElementById("accMeta").textContent = currentUser.phone + " • " + currentUser.location;
-      ["invitesSettingsSection", "storeRequestsAdminSection", "complaintsAdminSection", "vendorsSection"].forEach(id => document.getElementById(id).style.display = isAdmin ? "block" : "none");
-      if (isAdmin) { renderInvites(); renderRequests(); renderComplaints(); renderVendors(); }
+      ["deliverySettingsSection", "invitesSettingsSection", "storeRequestsAdminSection", "complaintsAdminSection", "vendorsSection"].forEach(id => document.getElementById(id).style.display = isAdmin ? "block" : "none");
+      if (isAdmin) {
+        document.getElementById("storeWaInput").value = WHATSAPP_STORE;
+        document.getElementById("foodWaInput").value = WHATSAPP_FOOD;
+        renderInvites(); renderRequests(); renderComplaints(); renderVendors();
+      }
       renderAdminProducts(); openModal("adminModal");
     }
     function addAllowedInviteCode() { const c = normalizeCode(document.getElementById("newInviteCodeInput").value); if (!c || allowedInvites.includes(c)) return; allowedInvites.push(c); document.getElementById("newInviteCodeInput").value = ""; saveAll(); renderInvites(); }
@@ -654,7 +717,17 @@
     }
     function renderComplaints() {
       document.getElementById("complaintsCount").textContent = complaints.length;
-      document.getElementById("complaintsAdminList").innerHTML = complaints.map(c => `<div class="complaint-card"><strong>${c.type}</strong> — ${c.name} (${c.phone})<div>${c.message}</div><div style="font-size:0.75rem;color:#64748b;">🕒 ${c.date || "الآن"}</div></div>`).join("") || "<p>لا توجد شكايات.</p>";
+      document.getElementById("complaintsAdminList").innerHTML = complaints.map(c => `
+        <div class="complaint-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong>${c.type}</strong>
+            <button type="button" class="btn-sm" style="background:#fee2e2;color:#b91c1c;padding:4px 8px;font-size:0.74rem;" onclick="deleteComplaintItem('${String(c.id).replace(/'/g, "")}')">🗑️ حذف</button>
+          </div>
+          <div>${c.name} • 📞 <a href="tel:${c.phone}" style="color:#0369a1;font-weight:700;">${c.phone}</a></div>
+          <div style="margin:4px 0;">${c.message}</div>
+          <div style="font-size:0.75rem;color:#64748b;">🕒 ${c.date || "الآن"}</div>
+        </div>
+      `).join("") || "<p>لا توجد شكايات.</p>";
     }
     function toggleVendorStatus(id) { const v = vendors.find(x => x.id === id); if (v) { v.active = !v.active; saveAll(); renderVendors(); renderProducts(); } }
     function renderVendors() {
@@ -708,7 +781,10 @@
     import {
       getFirestore,
       collection,
+      doc,
       addDoc,
+      setDoc,
+      deleteDoc,
       onSnapshot,
       query,
       orderBy,
@@ -730,6 +806,7 @@
     const db = getFirestore(app);
 
     let unsubscribeComplaints = null;
+    let unsubscribeSettings = null;
 
     function setSyncStatus(msg, ok = true) {
       const el = document.getElementById("complaintsSyncStatus");
@@ -737,6 +814,26 @@
       el.textContent = msg;
       el.style.background = ok ? "#dcfce7" : "#fee2e2";
       el.style.color = ok ? "#166534" : "#b91c1c";
+    }
+
+    function startRealtimeSettingsSync() {
+      if (unsubscribeSettings) return;
+      unsubscribeSettings = onSnapshot(doc(db, "store", "settings"), (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (data.whatsappStore) {
+          WHATSAPP_STORE = data.whatsappStore;
+          localStorage.setItem("aitdada_wa_store_v3", WHATSAPP_STORE);
+          const inp = document.getElementById("storeWaInput");
+          if (inp && document.activeElement !== inp) inp.value = WHATSAPP_STORE;
+        }
+        if (data.whatsappFood) {
+          WHATSAPP_FOOD = data.whatsappFood;
+          localStorage.setItem("aitdada_wa_food_v3", WHATSAPP_FOOD);
+          const inp = document.getElementById("foodWaInput");
+          if (inp && document.activeElement !== inp) inp.value = WHATSAPP_FOOD;
+        }
+      }, () => {});
     }
 
     function startRealtimeComplaintsSync() {
@@ -765,19 +862,8 @@
         setSyncStatus("🟢 متصل مباشرة مع Firestore (" + remoteList.length + ")", true);
 
         const countEl = document.getElementById("complaintsCount");
-        const listEl = document.getElementById("complaintsAdminList");
         if (countEl) countEl.textContent = remoteList.length;
-        if (listEl) {
-          listEl.innerHTML = remoteList.length
-            ? remoteList.map((c) => `
-                <div class="complaint-card">
-                  <strong>${c.type}</strong> — ${c.name} (${c.phone})
-                  <div>${c.message}</div>
-                  <div style="font-size:0.75rem;color:#64748b;">🕒 ${c.date}</div>
-                </div>
-              `).join("")
-            : "<p>لا توجد شكايات.</p>";
-        }
+        if (typeof renderComplaints === "function") renderComplaints();
 
         const badge = document.getElementById("ownerInboxBadge");
         if (badge && typeof currentUser !== "undefined" && currentUser?.role === "admin") {
@@ -802,11 +888,14 @@
           date: new Date().toLocaleString("ar-MA"),
           createdAt: serverTimestamp()
         }),
+      deleteComplaint: (id) => deleteDoc(doc(db, "complaints", id)),
+      saveSettings: (data) => setDoc(doc(db, "store", "settings"), data, { merge: true }),
       sendOrder: (items, total, phone = "") =>
         addDoc(collection(db, "orders"), { items, total, phone, createdAt: serverTimestamp() }),
       startRealtimeComplaintsSync
     };
 
+    startRealtimeSettingsSync();
     startRealtimeComplaintsSync();
 
     if ("serviceWorker" in navigator) {
