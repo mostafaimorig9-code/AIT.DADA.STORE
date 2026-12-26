@@ -36,10 +36,42 @@
     .nav-tab.active-store { background: #fff; color: var(--primary-dark); border-color: #fff; }
     .nav-tab.active-food { background: var(--food-color); color: #fff; border-color: #fff; }
     .container { max-width: 1100px; margin: 0 auto; padding: 14px; }
-    .logo-promo-banner { background: #fff; border: 2px solid #22c55e; border-radius: 16px; padding: 12px 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 14px; }
+    .logo-promo-banner { background: #fff; border: 2px solid #22c55e; border-radius: 16px; padding: 12px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px; }
     .logo-promo-img { width: 70px; height: 70px; object-fit: contain; border-radius: 12px; }
     .logo-promo-title { font-size: 1.05rem; font-weight: 800; color: #15803d; }
     .logo-promo-sub { font-size: 0.84rem; color: #475569; }
+    .daily-promo-card {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 2px solid #f59e0b;
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .daily-promo-img {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid #fcd34d;
+      flex-shrink: 0;
+    }
+    .daily-promo-tag {
+      display: inline-block;
+      background: #dc2626;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .daily-promo-title { font-size: 0.98rem; font-weight: 800; color: #78350f; }
+    .daily-promo-desc { font-size: 0.84rem; color: #92400e; }
     .categories { display: flex; gap: 8px; overflow-x: auto; padding: 6px 2px 12px; }
     .cat-btn { flex: 0 0 auto; background: #fff; border: 1.5px solid #e2e8f0; padding: 8px 15px; border-radius: 999px; font-weight: 700; cursor: pointer; }
     .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -80,8 +112,9 @@
     .gate-pane { display: none; }
     .gate-pane.active { display: block; }
     .account-bar { background: #f0fdfa; border: 1.5px solid #5eead4; padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .invites-box, .delivery-box { border-radius: 12px; padding: 11px 12px; margin-bottom: 14px; border: 1.5px solid #cbd5e1; background: #f8fafc; }
+    .invites-box, .delivery-box, .promo-admin-box { border-radius: 12px; padding: 11px 12px; margin-bottom: 14px; border: 1.5px solid #cbd5e1; background: #f8fafc; }
     .delivery-box { background: #f0f9ff; border-color: #7dd3fc; }
+    .promo-admin-box { background: #fffbeb; border-color: #fcd34d; }
     .invite-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.78rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; margin: 0 0 6px 6px; }
     .vendor-card, .complaint-card, .store-req-card { border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.82rem; border: 1.5px solid #e2e8f0; background: #fffbeb; }
     .vendor-card.stopped { background: #fef2f2; border-color: #fecaca; }
@@ -142,6 +175,18 @@
         <div class="logo-promo-sub">أجود المواد الغذائية، مواد التنظيف، التجميل، والماكلة السريعة حتى لباب الدار.</div>
       </div>
     </div>
+
+    <!-- الإشهار اليومي (يتبدل مباشرة من لوحة التحكم عند جميع الزبناء) -->
+    <div id="dailyPromoBanner" class="daily-promo-card" style="display:none;">
+      <img id="dailyPromoImg" class="daily-promo-img" src="" alt="إشهار اليوم" onerror="this.style.display='none'">
+      <div style="flex:1;min-width:190px;">
+        <span class="daily-promo-tag">📢 إشهار اليوم</span>
+        <div id="dailyPromoTitle" class="daily-promo-title"></div>
+        <div id="dailyPromoDesc" class="daily-promo-desc"></div>
+      </div>
+      <button type="button" class="btn-sm btn-quick" onclick="openQuickOrderModal()">اطلب الآن</button>
+    </div>
+
     <div id="categoriesBar" class="categories"></div>
     <div class="search-row">
       <input type="text" id="searchInput" class="search-box" placeholder="🔍 قلّب بالاسم أو كود بار..." oninput="renderProducts()">
@@ -270,6 +315,27 @@
         </div>
       </div>
 
+      <!-- إعدادات الإشهار اليومي (يتبدل عند الزبناء في نفس التوقيت) -->
+      <div id="promoSettingsSection" class="promo-admin-box" style="display:none;">
+        <h4>📢 الإشهار اليومي (يتبدل عند الزبناء في نفس التوقيت):</h4>
+        <div class="form-group" style="margin-top:8px;">
+          <label><input type="checkbox" id="promoActiveInput" checked> تفعيل عرض الإشهار اليومي للزبناء</label>
+        </div>
+        <div class="form-group">
+          <label>عنوان الإشهار:</label>
+          <input type="text" id="promoTitleInput" class="form-control" placeholder="مثلاً: عرض اليوم على زيت المائدة">
+        </div>
+        <div class="form-group">
+          <label>تفاصيل الإشهار:</label>
+          <input type="text" id="promoDescInput" class="form-control" placeholder="مثلاً: توصيل سريع حتى لباب الدار">
+        </div>
+        <div class="form-group">
+          <label>رابط صورة الإشهار (اختياري):</label>
+          <input type="text" id="promoImgInput" class="form-control" placeholder="1000361508.jpg أو رابط صورة">
+        </div>
+        <button type="button" class="btn-whatsapp" style="background:#d97706;" onclick="saveDailyPromo()">💾 نشر الإشهار للزبناء</button>
+      </div>
+
       <!-- إعدادات أرقام التوصيل والمحلات (متزامنة عند الزبناء كاملين عبر Firestore) -->
       <div id="deliverySettingsSection" class="delivery-box" style="display:none;">
         <h4>📞 أرقام التوصيل والواتساب (كتتبدل عند الزبناء كاملين):</h4>
@@ -354,6 +420,12 @@
     const OWNER_UNLOCK_PHONE = "0641816185";
     let WHATSAPP_STORE = localStorage.getItem("aitdada_wa_store_v3") || "212720651500";
     let WHATSAPP_FOOD = localStorage.getItem("aitdada_wa_food_v3") || "212656756062";
+    let dailyPromo = JSON.parse(localStorage.getItem("aitdada_daily_promo_v3") || "null") || {
+      active: false,
+      title: "",
+      desc: "",
+      img: "1000361508.jpg"
+    };
     const LOGO_A_FALLBACK = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='22' fill='%23ffffff'/><text x='60' y='86' text-anchor='middle' font-family='Arial,sans-serif' font-size='84' font-weight='900' fill='%2316a34a'>A</text></svg>";
     const CATEGORIES_MAP = {
       store: ["الكل", "المواد الغذائية", "مواد التنظيف", "مواد التجميل"],
@@ -395,11 +467,51 @@
       localStorage.setItem("aitdada_products_v3", JSON.stringify(products));
       localStorage.setItem("aitdada_wa_store_v3", WHATSAPP_STORE);
       localStorage.setItem("aitdada_wa_food_v3", WHATSAPP_FOOD);
+      localStorage.setItem("aitdada_daily_promo_v3", JSON.stringify(dailyPromo));
     }
     function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2800); }
     function openModal(id) { document.getElementById(id).classList.add("open"); }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
     function normalizeCode(v) { return String(v || "").trim().toUpperCase(); }
+
+    function renderDailyPromo() {
+      const banner = document.getElementById("dailyPromoBanner");
+      if (!banner) return;
+      const show = dailyPromo && dailyPromo.active && (dailyPromo.title || dailyPromo.desc);
+      banner.style.display = show ? "flex" : "none";
+      if (!show) return;
+      document.getElementById("dailyPromoTitle").textContent = dailyPromo.title || "عرض اليوم";
+      document.getElementById("dailyPromoDesc").textContent = dailyPromo.desc || "";
+      const img = document.getElementById("dailyPromoImg");
+      if (dailyPromo.img) {
+        img.src = dailyPromo.img;
+        img.style.display = "block";
+      } else {
+        img.style.display = "none";
+      }
+    }
+
+    async function saveDailyPromo() {
+      const nextPromo = {
+        active: !!document.getElementById("promoActiveInput").checked,
+        title: (document.getElementById("promoTitleInput").value || "").trim(),
+        desc: (document.getElementById("promoDescInput").value || "").trim(),
+        img: (document.getElementById("promoImgInput").value || "").trim()
+      };
+      dailyPromo = nextPromo;
+      saveAll();
+      renderDailyPromo();
+      if (window.aitdadaFirebase?.saveSettings) {
+        try {
+          await window.aitdadaFirebase.saveSettings({ dailyPromo: nextPromo });
+          showToast("✅ تنشر الإشهار اليومي وتبدّل عند الزبناء فوراً!");
+        } catch (e) {
+          showToast("⚠️ تحفظ محلياً لكن فشل النشر في Firestore: " + (e?.code || ""));
+        }
+      } else {
+        showToast("✅ تحفظ الإشهار محلياً.");
+      }
+    }
 
     async function saveDeliveryNumbers() {
       const s = normalizeWaNumber(document.getElementById("storeWaInput").value);
@@ -699,8 +811,12 @@
       const isAdmin = currentUser.role === "admin";
       document.getElementById("accName").textContent = currentUser.name;
       document.getElementById("accMeta").textContent = currentUser.phone + " • " + currentUser.location;
-      ["deliverySettingsSection", "invitesSettingsSection", "storeRequestsAdminSection", "complaintsAdminSection", "vendorsSection"].forEach(id => document.getElementById(id).style.display = isAdmin ? "block" : "none");
+      ["promoSettingsSection", "deliverySettingsSection", "invitesSettingsSection", "storeRequestsAdminSection", "complaintsAdminSection", "vendorsSection"].forEach(id => document.getElementById(id).style.display = isAdmin ? "block" : "none");
       if (isAdmin) {
+        document.getElementById("promoActiveInput").checked = !!dailyPromo.active;
+        document.getElementById("promoTitleInput").value = dailyPromo.title || "";
+        document.getElementById("promoDescInput").value = dailyPromo.desc || "";
+        document.getElementById("promoImgInput").value = dailyPromo.img || "";
         document.getElementById("storeWaInput").value = WHATSAPP_STORE;
         document.getElementById("foodWaInput").value = WHATSAPP_FOOD;
         renderInvites(); renderRequests(); renderComplaints(); renderVendors();
@@ -772,7 +888,7 @@
     }
     async function stopBarcodeScanner() { closeModal("scannerModal"); if (html5QrCode && isScannerRunning) { try { await html5QrCode.stop(); } catch (e) {} isScannerRunning = false; } }
 
-    renderCategories(); renderProducts(); updateCartUI();
+    renderDailyPromo(); renderCategories(); renderProducts(); updateCartUI();
   </script>
 
   <script type="module">
@@ -833,74 +949,7 @@
           const inp = document.getElementById("foodWaInput");
           if (inp && document.activeElement !== inp) inp.value = WHATSAPP_FOOD;
         }
-      }, () => {});
-    }
-
-    function startRealtimeComplaintsSync() {
-      if (unsubscribeComplaints) return;
-      const q = query(collection(db, "complaints"), orderBy("createdAt", "desc"));
-      unsubscribeComplaints = onSnapshot(q, (snapshot) => {
-        const remoteList = snapshot.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            type: data.type || "شكاية",
-            name: data.name || "زبون",
-            phone: data.phone || "",
-            message: data.message || "",
-            date: data.createdAt?.toDate
-              ? data.createdAt.toDate().toLocaleString("ar-MA")
-              : (data.date || "الآن")
-          };
-        });
-
-        if (typeof complaints !== "undefined") {
-          complaints.length = 0;
-          complaints.push(...remoteList);
-        }
-        try { localStorage.setItem("aitdada_complaints_v3", JSON.stringify(remoteList)); } catch (e) {}
-        setSyncStatus("🟢 متصل مباشرة مع Firestore (" + remoteList.length + ")", true);
-
-        const countEl = document.getElementById("complaintsCount");
-        if (countEl) countEl.textContent = remoteList.length;
-        if (typeof renderComplaints === "function") renderComplaints();
-
-        const badge = document.getElementById("ownerInboxBadge");
-        if (badge && typeof currentUser !== "undefined" && currentUser?.role === "admin") {
-          badge.textContent = remoteList.length;
-          badge.classList.toggle("show", remoteList.length > 0);
-        }
-      }, (err) => {
-        setSyncStatus("🔴 خطأ في Firestore: " + (err?.code || "permission-denied"), false);
-      });
-    }
-
-    window.aitdadaFirebase = {
-      app, auth, db,
-      ownerLogin: (email, password) => signInWithEmailAndPassword(auth, email, password),
-      ownerLogout: () => signOut(auth),
-      sendComplaint: (message, extra = {}) =>
-        addDoc(collection(db, "complaints"), {
-          message,
-          type: extra.type || "شكاية",
-          name: extra.name || "",
-          phone: extra.phone || "",
-          date: new Date().toLocaleString("ar-MA"),
-          createdAt: serverTimestamp()
-        }),
-      deleteComplaint: (id) => deleteDoc(doc(db, "complaints", id)),
-      saveSettings: (data) => setDoc(doc(db, "store", "settings"), data, { merge: true }),
-      sendOrder: (items, total, phone = "") =>
-        addDoc(collection(db, "orders"), { items, total, phone, createdAt: serverTimestamp() }),
-      startRealtimeComplaintsSync
-    };
-
-    startRealtimeSettingsSync();
-    startRealtimeComplaintsSync();
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
-    }
-  </script>
-</body>
-</html>
+        if (data.dailyPromo && typeof data.dailyPromo === "object") {
+          dailyPromo = {
+            active: !!data.dailyPromo.active,
+   
