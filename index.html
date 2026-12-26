@@ -75,9 +75,8 @@
     .gate-pane { display: none; }
     .gate-pane.active { display: block; }
     .account-bar { background: #f0fdfa; border: 1.5px solid #5eead4; padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .invites-box, .ad-settings-box, .wa-settings-box { border-radius: 12px; padding: 11px 12px; margin-bottom: 14px; border: 1.5px solid #cbd5e1; background: #f8fafc; }
+    .invites-box { border-radius: 12px; padding: 11px 12px; margin-bottom: 14px; border: 1.5px solid #cbd5e1; background: #f8fafc; }
     .invite-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.78rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; margin: 0 0 6px 6px; }
-    .invite-del-btn { border: none; background: #fee2e2; color: #b91c1c; border-radius: 50%; width: 18px; height: 18px; font-size: 0.7rem; font-weight: 800; cursor: pointer; }
     .vendor-card, .complaint-card, .store-req-card { border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.82rem; border: 1.5px solid #e2e8f0; background: #fffbeb; }
     .vendor-card.stopped { background: #fef2f2; border-color: #fecaca; }
     .complaint-card { background: #fef2f2; border-color: #fecaca; }
@@ -173,7 +172,7 @@
     </div>
   </div>
 
-  <!-- بوابة لوحة التحكم (المدير + دخول محل + محل جديد) -->
+  <!-- بوابة لوحة التحكم -->
   <div id="pinModal" class="modal">
     <div class="modal-box">
       <div class="modal-header"><h3>🔐 دخول لوحة التحكم</h3><button type="button" class="close-btn" onclick="closeModal('pinModal')">✕</button></div>
@@ -413,10 +412,14 @@
       const err = document.getElementById("compError"); err.style.display = "none";
       const type = document.getElementById("compType").value, name = document.getElementById("compName").value.trim(), phone = document.getElementById("compPhone").value.trim(), message = document.getElementById("compMsg").value.trim();
       if (!name || !phone || !message) { err.textContent = "⚠️ عمّر جميع الخانات."; err.style.display = "block"; return; }
-      complaints.unshift({ id: Date.now(), type, name, phone, message, date: new Date().toLocaleString("ar-MA") });
+      const item = { id: Date.now(), type, name, phone, message, date: new Date().toLocaleString("ar-MA") };
+      complaints.unshift(item);
       saveAll();
-      if (window.aitdadaFirebase?.sendComplaint) window.aitdadaFirebase.sendComplaint(message, { type, name, phone }).catch(() => {});
-      closeModal("complaintModal"); showToast("✅ وصلات شكايتك!");
+      if (window.aitdadaFirebase?.sendComplaint) {
+        window.aitdadaFirebase.sendComplaint(message, { type, name, phone }).catch(() => {});
+      }
+      closeModal("complaintModal");
+      showToast("✅ وصلات شكايتك وكتبان فحساب المالك!");
     }
 
     function switchGateTab(tab) {
@@ -441,7 +444,9 @@
     function verifyAdminPin() {
       if (document.getElementById("pinInput").value.trim() !== adminPin) { document.getElementById("pinError").style.display = "block"; return; }
       currentUser = { id: "main", role: "admin", name: "Ait Dada (المالك)", phone: OWNER_UNLOCK_PHONE, location: "المتجر الرئيسي" };
-      closeModal("pinModal"); openControlPanel();
+      closeModal("pinModal");
+      openControlPanel();
+      if (window.aitdadaFirebase?.startRealtimeComplaintsSync) window.aitdadaFirebase.startRealtimeComplaintsSync();
     }
     function toggleStoreRequestForm() {
       const b = document.getElementById("storeRequestFormBox");
@@ -495,7 +500,7 @@
     }
     function renderComplaints() {
       document.getElementById("complaintsCount").textContent = complaints.length;
-      document.getElementById("complaintsAdminList").innerHTML = complaints.map(c => `<div class="complaint-card"><strong>${c.type}</strong> — ${c.name} (${c.phone})<div>${c.message}</div></div>`).join("") || "<p>لا توجد شكايات.</p>";
+      document.getElementById("complaintsAdminList").innerHTML = complaints.map(c => `<div class="complaint-card"><strong>${c.type}</strong> — ${c.name} (${c.phone})<div>${c.message}</div><div style="font-size:0.75rem;color:#64748b;">🕒 ${c.date || "الآن"}</div></div>`).join("") || "<p>لا توجد شكايات.</p>";
     }
     function toggleVendorStatus(id) { const v = vendors.find(x => x.id === id); if (v) { v.active = !v.active; saveAll(); renderVendors(); renderProducts(); } }
     function renderVendors() {
@@ -543,10 +548,19 @@
     renderCategories(); renderProducts(); updateCartUI();
   </script>
 
+  <!-- Firebase v10 (الشكايات والطلبات الفورية من جميع الهواتف) + PWA -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      onSnapshot,
+      query,
+      orderBy,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCT6KrOy_rnXHwygstwPF7xtG3CNeAbjnQ",
@@ -562,13 +576,83 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    let unsubscribeComplaints = null;
+
+    function startRealtimeComplaintsSync() {
+      if (unsubscribeComplaints) return;
+      const q = query(collection(db, "complaints"), orderBy("createdAt", "desc"));
+      unsubscribeComplaints = onSnapshot(q, (snapshot) => {
+        const remoteList = snapshot.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            type: data.type || "شكاية",
+            name: data.name || "زبون",
+            phone: data.phone || "",
+            message: data.message || "",
+            date: data.createdAt?.toDate
+              ? data.createdAt.toDate().toLocaleString("ar-MA")
+              : (data.date || "الآن")
+          };
+        });
+
+        if (typeof complaints !== "undefined") {
+          complaints.length = 0;
+          complaints.push(...remoteList);
+        }
+        try { localStorage.setItem("aitdada_complaints_v3", JSON.stringify(remoteList)); } catch (e) {}
+
+        const countEl = document.getElementById("complaintsCount");
+        const listEl = document.getElementById("complaintsAdminList");
+        if (countEl) countEl.textContent = remoteList.length;
+        if (listEl) {
+          listEl.innerHTML = remoteList.length
+            ? remoteList.map((c) => `
+                <div class="complaint-card">
+                  <strong>${c.type}</strong> — ${c.name} (${c.phone})
+                  <div>${c.message}</div>
+                  <div style="font-size:0.75rem;color:#64748b;">🕒 ${c.date}</div>
+                </div>
+              `).join("")
+            : "<p>لا توجد شكايات.</p>";
+        }
+
+        const badge = document.getElementById("ownerInboxBadge");
+        if (badge && typeof currentUser !== "undefined" && currentUser?.role === "admin") {
+          badge.textContent = remoteList.length;
+          badge.classList.toggle("show", remoteList.length > 0);
+        }
+      }, (err) => {
+        console.warn("Firestore complaints sync error:", err);
+      });
+    }
+
     window.aitdadaFirebase = {
-      app, auth, db,
+      app,
+      auth,
+      db,
       ownerLogin: (email, password) => signInWithEmailAndPassword(auth, email, password),
       ownerLogout: () => signOut(auth),
-      sendComplaint: (message, extra = {}) => addDoc(collection(db, "complaints"), { message, ...extra, createdAt: serverTimestamp() }),
-      sendOrder: (items, total, phone = "") => addDoc(collection(db, "orders"), { items, total, phone, createdAt: serverTimestamp() })
+      sendComplaint: (message, extra = {}) =>
+        addDoc(collection(db, "complaints"), {
+          message,
+          type: extra.type || "شكاية",
+          name: extra.name || "",
+          phone: extra.phone || "",
+          date: new Date().toLocaleString("ar-MA"),
+          createdAt: serverTimestamp()
+        }),
+      sendOrder: (items, total, phone = "") =>
+        addDoc(collection(db, "orders"), {
+          items,
+          total,
+          phone,
+          createdAt: serverTimestamp()
+        }),
+      startRealtimeComplaintsSync
     };
+
+    startRealtimeComplaintsSync();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
