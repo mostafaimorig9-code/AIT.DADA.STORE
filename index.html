@@ -13,7 +13,8 @@
   <style>
     :root {
       --primary: #0f766e; --primary-dark: #115e59; --accent: #f59e0b;
-      --food-color: #dc2626; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --radius: 14px;
+      --food-color: #dc2626; --nuts-color: #b45309; --fashion-color: #7c3aed;
+      --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --radius: 14px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
     body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
@@ -30,10 +31,12 @@
     .btn-admin { background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
     .notif-badge { background: #ef4444; color: #fff; font-size: 0.7rem; font-weight: 800; min-width: 18px; height: 18px; border-radius: 999px; display: none; align-items: center; justify-content: center; padding: 0 5px; }
     .notif-badge.show { display: inline-flex; }
-    .main-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 1100px; margin: 0 auto; }
-    .nav-tab { border: 2px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff; padding: 10px 6px; border-radius: 12px; font-weight: 800; cursor: pointer; }
+    .main-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 1100px; margin: 0 auto; }
+    .nav-tab { border: 2px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff; padding: 10px 6px; border-radius: 12px; font-weight: 800; cursor: pointer; font-size: 0.84rem; }
     .nav-tab.active-store { background: #fff; color: var(--primary-dark); border-color: #fff; }
     .nav-tab.active-food { background: var(--food-color); color: #fff; border-color: #fff; }
+    .nav-tab.active-nuts { background: var(--nuts-color); color: #fff; border-color: #fff; }
+    .nav-tab.active-fashion { background: var(--fashion-color); color: #fff; border-color: #fff; }
     .container { max-width: 1100px; margin: 0 auto; padding: 14px; }
     .logo-promo-banner { background: #fff; border: 2px solid #22c55e; border-radius: 16px; padding: 12px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px; }
     .logo-promo-img { width: 70px; height: 70px; object-fit: contain; border-radius: 12px; background: #fff; flex-shrink: 0; }
@@ -51,6 +54,8 @@
     .cat-btn { flex: 0 0 auto; background: #fff; border: 1.5px solid #e2e8f0; padding: 8px 15px; border-radius: 999px; font-weight: 700; cursor: pointer; }
     .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .food-mode .cat-btn.active { background: var(--food-color); border-color: var(--food-color); }
+    .nuts-mode .cat-btn.active { background: var(--nuts-color); border-color: var(--nuts-color); }
+    .fashion-mode .cat-btn.active { background: var(--fashion-color); border-color: var(--fashion-color); }
     .search-row { display: flex; gap: 8px; margin-bottom: 14px; }
     .search-box { flex: 1; padding: 11px 14px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #fff; }
     .btn-scan-search { background: #0f172a; color: #fff; border: none; padding: 0 14px; border-radius: 12px; font-weight: 700; cursor: pointer; }
@@ -66,11 +71,16 @@
     .card-title { font-weight: 700; font-size: 0.92rem; }
     .card-price { font-weight: 800; color: var(--primary); font-size: 1.05rem; }
     .food-mode .card-price { color: var(--food-color); }
+    .nuts-mode .card-price { color: var(--nuts-color); }
+    .fashion-mode .card-price { color: var(--fashion-color); }
     .btn-add { width: 100%; border: none; background: var(--primary); color: #fff; padding: 9px; border-radius: 10px; font-weight: 700; cursor: pointer; }
     .btn-add:disabled { background: #94a3b8; cursor: not-allowed; }
     .food-mode .btn-add { background: var(--food-color); }
+    .nuts-mode .btn-add { background: var(--nuts-color); }
+    .fashion-mode .btn-add { background: var(--fashion-color); }
     .btn-edit-prod { width: 100%; border: 1.5px dashed var(--accent); background: #fffbeb; color: #92400e; padding: 6px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer; margin-top: 5px; }
     .btn-promo-prod { width: 100%; border: 1.5px dashed #dc2626; background: #fef2f2; color: #b91c1c; padding: 6px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer; margin-top: 4px; }
+    .btn-del-prod { border: none; background: #fee2e2; color: #b91c1c; padding: 5px 8px; border-radius: 8px; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
     .report-footer-box { margin-top: 24px; background: #fff; border: 1.5px solid #fecaca; border-radius: 14px; padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.78); z-index: 200; justify-content: center; align-items: center; padding: 12px; }
     .modal.open { display: flex; }
@@ -84,7 +94,6 @@
     .btn-whatsapp:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-change-pin-link { width: 100%; background: #f1f5f9; color: #0369a1; border: 1.5px solid #bae6fd; padding: 9px; border-radius: 10px; font-weight: 700; font-size: 0.86rem; cursor: pointer; margin-top: 8px; }
     .sub-box { background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e; padding: 10px 12px; border-radius: 12px; font-size: 0.84rem; font-weight: 700; margin-bottom: 12px; line-height: 1.55; }
-    .btn-req-toggle { width: 100%; background: #1d4ed8; color: #fff; border: none; padding: 10px; border-radius: 10px; font-weight: 800; font-size: 0.86rem; cursor: pointer; margin-bottom: 12px; }
     .gate-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
     .gate-tabs.owner-unlocked { grid-template-columns: 1fr 1fr 1fr; }
     .gate-tab { padding: 8px 4px; border: 1.5px solid #cbd5e1; background: #f8fafc; border-radius: 10px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
@@ -97,10 +106,9 @@
     .promo-admin-box { background: #fffbeb; border-color: #fcd34d; }
     .invite-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.78rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; margin: 0 0 6px 6px; }
     .invite-del-btn { border: none; background: #fee2e2; color: #b91c1c; border-radius: 50%; width: 18px; height: 18px; font-size: 0.7rem; font-weight: 800; cursor: pointer; }
-    .vendor-card, .complaint-card, .store-req-card { border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.82rem; border: 1.5px solid #e2e8f0; background: #fffbeb; }
+    .vendor-card, .complaint-card { border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.82rem; border: 1.5px solid #e2e8f0; background: #fffbeb; }
     .vendor-card.stopped { background: #fef2f2; border-color: #fecaca; }
     .complaint-card { background: #fef2f2; border-color: #fecaca; }
-    .store-req-card { background: #eff6ff; border-color: #93c5fd; }
     .cart-item, .quick-res-item, .admin-prod-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; gap: 8px; }
     .qty-controls { display: flex; align-items: center; gap: 6px; }
     .qty-btn { width: 28px; height: 28px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; font-weight: 800; cursor: pointer; }
@@ -143,8 +151,10 @@
       </div>
     </div>
     <nav class="main-nav">
-      <button type="button" id="tab-store" class="nav-tab active-store" onclick="switchSection('store')">🏪 القائمة الرئيسية</button>
+      <button type="button" id="tab-store" class="nav-tab active-store" onclick="switchSection('store')">AIT DADA</button>
       <button type="button" id="tab-food" class="nav-tab" onclick="switchSection('food')">🍔 قائمة الماكلة</button>
+      <button type="button" id="tab-nuts" class="nav-tab" onclick="switchSection('nuts')">🥜 الفواكه الجافة</button>
+      <button type="button" id="tab-fashion" class="nav-tab" onclick="switchSection('fashion')">👗 ملابس وأحذية</button>
     </nav>
   </header>
 
@@ -248,7 +258,7 @@
       <div id="gateTabsBar" class="gate-tabs">
         <button type="button" id="gtab-admin" class="gate-tab" style="display:none;" onclick="switchGateTab('admin')">👑 المدير</button>
         <button type="button" id="gtab-vlogin" class="gate-tab active" onclick="switchGateTab('vlogin')">🔑 دخول محل</button>
-        <button type="button" id="gtab-vreg" class="gate-tab" onclick="switchGateTab('vreg')">🏪 محل جديد</button>
+        <button type="button" id="gtab-vreg" class="gate-tab" onclick="switchGateTab('vreg')">🏪 إنشاء متجر جديد</button>
       </div>
 
       <div id="gpane-admin" class="gate-pane">
@@ -268,15 +278,6 @@
 
       <div id="gpane-vreg" class="gate-pane">
         <div class="sub-box">🔐 <strong>فتح محل جديد يتطلب كود موافقة من المالك</strong> (اشتراك 200 درهم).</div>
-        <button type="button" class="btn-req-toggle" onclick="toggleStoreRequestForm()">📩 ما عندكش كود؟ طلب كود من المالك</button>
-        <div id="storeRequestFormBox" style="display:none;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:10px;margin-bottom:12px;">
-          <div class="form-group"><label>الاسم / المحل *:</label><input type="text" id="reqName" class="form-control"></div>
-          <div class="form-group"><label>الهاتف *:</label><input type="tel" id="reqPhone" class="form-control"></div>
-          <div class="form-group"><label>النشاط *:</label><input type="text" id="reqActivity" class="form-control"></div>
-          <div class="form-group"><label>الموقع *:</label><input type="text" id="reqLocation" class="form-control"></div>
-          <div id="reqError" class="order-error"></div>
-          <button type="button" id="reqSubmitBtn" class="btn-whatsapp" style="background:#1d4ed8;" onclick="sendStoreRequestToOwner()">📩 إرسال الطلب للمالك</button>
-        </div>
         <div class="form-group"><label>الكود المسموح من المالك *:</label><input type="text" id="vRegInviteCode" class="form-control" placeholder="أدخل الكود اللي عطاك المالك"></div>
         <div class="form-group"><label>اسم المحل / المالك *:</label><input type="text" id="vRegName" class="form-control"></div>
         <div class="form-group"><label>النمرة *:</label><input type="tel" id="vRegPhone" class="form-control"></div>
@@ -296,14 +297,13 @@
       <div class="account-bar">
         <div><strong id="accName"></strong><div id="accMeta" style="font-size:0.78rem;color:#475569;"></div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn-sm btn-header-invoice" onclick="openInvoiceModal('cart')">🧾 فاتورة السلة</button>
-          <button type="button" class="btn-sm btn-header-invoice" onclick="openInvoiceModal('quick')">🧾 فاتورة سريع</button>
-          <button type="button" class="btn-sm btn-change-pin-link" style="width:auto;margin:0;padding:6px 10px;" onclick="openChangePinModal('admin')">🔑 كلمة السر</button>
+          <button type="button" id="adminInvCartBtn" class="btn-sm btn-header-invoice" onclick="openInvoiceModal('cart')">🧾 فاتورة السلة</button>
+          <button type="button" id="adminInvQuickBtn" class="btn-sm btn-header-invoice" onclick="openInvoiceModal('quick')">🧾 فاتورة سريع</button>
+          <button type="button" id="adminPinBtn" class="btn-sm btn-change-pin-link" style="width:auto;margin:0;padding:6px 10px;" onclick="openChangePinModal('admin')">🔑 كلمة السر</button>
           <button type="button" class="btn-sm" style="background:#fee2e2;color:#b91c1c;" onclick="logoutAccount()">🚪 خروج</button>
         </div>
       </div>
 
-      <!-- اللوغو المتزامن عند الزبناء كاملين -->
       <div id="logoSettingsSection" class="promo-admin-box" style="display:none;">
         <h4>🖼️ شعار المتجر (A) — ملي تبدلو كيتبدل عند الزبناء كاملين:</h4>
         <div class="promo-upload-row">
@@ -362,11 +362,6 @@
         <div id="allowedInvitesList"></div>
       </div>
 
-      <div id="storeRequestsAdminSection" style="display:none;margin-bottom:12px;">
-        <h4>📩 طلبات المحلات (<span id="storeRequestsCount">0</span>):</h4>
-        <div id="storeRequestsAdminList"></div>
-      </div>
-
       <div id="complaintsAdminSection" style="display:none;margin-bottom:12px;">
         <h4>⚠️ شكايات الزبناء (<span id="complaintsCount">0</span>):</h4>
         <div id="complaintsSyncStatus" class="sync-status">⏳ جاري الربط مع Firestore...</div>
@@ -403,7 +398,14 @@
       <input type="hidden" id="editId">
       <div class="form-group"><label>الاسم:</label><input type="text" id="editName" class="form-control"></div>
       <div class="form-group"><label>الثمن:</label><input type="number" id="editPrice" class="form-control"></div>
-      <div class="form-group"><label>القسم:</label><select id="editSection" class="form-control" onchange="populateEditorCategories()"><option value="store">المتجر</option><option value="food">الماكلة</option></select></div>
+      <div class="form-group"><label>القسم:</label>
+        <select id="editSection" class="form-control" onchange="populateEditorCategories()">
+          <option value="store">المتجر</option>
+          <option value="food">الماكلة</option>
+          <option value="nuts">الفواكه الجافة</option>
+          <option value="fashion">ملابس وأحذية</option>
+        </select>
+      </div>
       <div class="form-group"><label>التصنيف:</label><select id="editCategory" class="form-control"></select></div>
       <div class="form-group"><label>رابط الصورة:</label><input type="text" id="editImageUrl" class="form-control"></div>
       <div class="form-group"><label><input type="checkbox" id="editInStock" checked> السلعة متوفرة (كاينة)</label></div>
@@ -431,20 +433,29 @@
     let promoDismissedFor = sessionStorage.getItem("aitdada_promo_dismissed") || "";
     const CATEGORIES_MAP = {
       store: ["الكل", "المواد الغذائية", "مواد التنظيف", "مواد التجميل"],
-      food: ["الكل", "طاكوس", "ساندويتش", "محلبة", "عواصر وعصير", "فواكه جافة"]
+      food: ["الكل", "طاكوس", "ساندويتش", "محلبة", "عواصر وعصير"],
+      nuts: ["الكل", "لوز وكركاع", "تمر ومشماش", "زبيب وبندق", "مكسرات مشكلة"],
+      fashion: ["الكل", "ملابس نسائية", "ملابس رجالية", "ملابس أطفال صغار", "أحذية نسائية", "أحذية رجالية", "أحذية أطفال صغار"]
     };
     const DEFAULT_PRODUCTS = [
       {id:1,ownerId:"main",barcode:"611100000001",section:"store",category:"المواد الغذائية",name:"زيت المائدة 2 لتر",price:38,inStock:true,img:"https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=400"},
       {id:2,ownerId:"main",barcode:"611100000002",section:"store",category:"المواد الغذائية",name:"دقيق ممتاز 5 كلغ",price:45,inStock:true,img:"https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=400"},
       {id:3,ownerId:"main",barcode:"611100000003",section:"store",category:"مواد التنظيف",name:"سائل تنظيف الأرضيات 2 لتر",price:22,inStock:true,img:"https://images.unsplash.com/photo-1585421514738-01798e348b17?w=400"},
       {id:7,ownerId:"main",barcode:"",section:"food",category:"طاكوس",name:"طاكوس ميكست كبير",price:35,inStock:true,img:"https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=400"},
-      {id:8,ownerId:"main",barcode:"",section:"food",category:"ساندويتش",name:"ساندويتش دجاج مشوي",price:25,inStock:true,img:"https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=400"}
+      {id:8,ownerId:"main",barcode:"",section:"food",category:"ساندويتش",name:"ساندويتش دجاج مشوي",price:25,inStock:true,img:"https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=400"},
+      {id:9,ownerId:"main",barcode:"",section:"nuts",category:"لوز وكركاع",name:"لوز بلدي محمر 500 غ",price:55,inStock:true,img:"https://images.unsplash.com/photo-1508747703725-719777637510?w=400"},
+      {id:10,ownerId:"main",barcode:"",section:"nuts",category:"تمر ومشماش",name:"تمر مجهول ممتاز 1 كلغ",price:75,inStock:true,img:"https://images.unsplash.com/photo-1590080876355-a510c8d7789d?w=400"},
+      {id:11,ownerId:"main",barcode:"",section:"fashion",category:"ملابس نسائية",name:"عباية عصرية",price:220,inStock:true,img:"https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=400"},
+      {id:12,ownerId:"main",barcode:"",section:"fashion",category:"ملابس رجالية",name:"قميص قطني رجالي",price:140,inStock:true,img:"https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=400"},
+      {id:13,ownerId:"main",barcode:"",section:"fashion",category:"ملابس أطفال صغار",name:"طقم أطفال صغار",price:110,inStock:true,img:"https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?w=400"},
+      {id:14,ownerId:"main",barcode:"",section:"fashion",category:"أحذية نسائية",name:"حذاء نسائي مريح",price:190,inStock:true,img:"https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=400"},
+      {id:15,ownerId:"main",barcode:"",section:"fashion",category:"أحذية رجالية",name:"حذاء رياضي رجالي",price:240,inStock:true,img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400"},
+      {id:16,ownerId:"main",barcode:"",section:"fashion",category:"أحذية أطفال صغار",name:"حذاء أطفال صغار",price:95,inStock:true,img:"https://images.unsplash.com/photo-1514989940723-e8e51635b782?w=400"}
     ];
 
     let remoteAdminPin = localStorage.getItem("aitdada_admin_pin_v3") || DEFAULT_ADMIN_PIN;
     let changePinMode = "admin";
     let allowedInvites = JSON.parse(localStorage.getItem("aitdada_allowed_invites_v3") || "[]");
-    let storeRequests = JSON.parse(localStorage.getItem("aitdada_store_requests_v3") || "[]");
     let vendors = JSON.parse(localStorage.getItem("aitdada_vendors_v3") || "[]");
     let complaints = JSON.parse(localStorage.getItem("aitdada_complaints_v3") || "[]");
     let products = JSON.parse(localStorage.getItem("aitdada_products_v3") || "null") || DEFAULT_PRODUCTS.slice();
@@ -463,7 +474,6 @@
     function saveAll() {
       localStorage.setItem("aitdada_admin_pin_v3", remoteAdminPin);
       localStorage.setItem("aitdada_allowed_invites_v3", JSON.stringify(allowedInvites));
-      localStorage.setItem("aitdada_store_requests_v3", JSON.stringify(storeRequests));
       localStorage.setItem("aitdada_vendors_v3", JSON.stringify(vendors));
       localStorage.setItem("aitdada_complaints_v3", JSON.stringify(complaints));
       localStorage.setItem("aitdada_products_v3", JSON.stringify(products));
@@ -553,8 +563,9 @@
     }
     function orderDailyPromoProduct() {
       dismissDailyPromo();
-      if (dailyPromo && dailyPromo.productId) {
-        const p = products.find(x => String(x.id) === String(dailyPromo.productId));
+      const pid = dailyPromo?.productId;
+      if (pid) {
+        const p = products.find(x => String(x.id) === String(pid));
         if (p && p.inStock !== false) { addToCart(p.id); openModal("cartModal"); return; }
       }
       openQuickOrderModal();
@@ -677,15 +688,34 @@
       currentSection = sec; currentCategory = "الكل";
       document.getElementById("tab-store").className = "nav-tab" + (sec === "store" ? " active-store" : "");
       document.getElementById("tab-food").className = "nav-tab" + (sec === "food" ? " active-food" : "");
-      document.getElementById("mainContainer").className = "container" + (sec === "food" ? " food-mode" : "");
+      document.getElementById("tab-nuts").className = "nav-tab" + (sec === "nuts" ? " active-nuts" : "");
+      document.getElementById("tab-fashion").className = "nav-tab" + (sec === "fashion" ? " active-fashion" : "");
+      document.getElementById("mainContainer").className = "container" + (sec === "food" ? " food-mode" : (sec === "nuts" ? " nuts-mode" : (sec === "fashion" ? " fashion-mode" : "")));
+      const bannerTitle = document.querySelector(".logo-promo-title");
+      const bannerSub = document.querySelector(".logo-promo-sub");
+      if (bannerTitle && bannerSub) {
+        if (sec === "food") {
+          bannerTitle.textContent = "🍔 قائمة الماكلة";
+          bannerSub.textContent = "مازال ما تحطش شعار آخر لهاذ القسم (قريباً).";
+        } else if (sec === "nuts") {
+          bannerTitle.textContent = "🥜 الفواكه الجافة";
+          bannerSub.textContent = "تشكيلة الفواكه الجافة والمكسرات — يمكن لأي محل إضافة سلعته هنا.";
+        } else if (sec === "fashion") {
+          bannerTitle.textContent = "👗 ملابس وأحذية";
+          bannerSub.textContent = "ملابس وأحذية للنساء، الرجال، والأطفال الصغار.";
+        } else {
+          bannerTitle.textContent = "Ait Dada — مرحباً بكم!";
+          bannerSub.textContent = "أجود المواد الغذائية، مواد التنظيف، التجميل، والماكلة السريعة حتى لباب الدار.";
+        }
+      }
       renderCategories(); renderProducts();
     }
     function renderCategories() { document.getElementById("categoriesBar").innerHTML = CATEGORIES_MAP[currentSection].map(c => `<button type="button" class="cat-btn ${c === currentCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${c}</button>`).join(""); }
     function selectCategory(c) { currentCategory = c; renderCategories(); renderProducts(); }
-    function canManageProduct(p) { return currentUser && (currentUser.role === "admin" || p.ownerId === currentUser.id); }
+    function canManageProduct(p) { return currentUser && (currentUser.role === "admin" || String(p.ownerId) === String(currentUser.id)); }
     function isVisibleProduct(p) {
       if (!p.ownerId || p.ownerId === "main") return true;
-      const v = vendors.find(x => x.id === p.ownerId);
+      const v = vendors.find(x => String(x.id) === String(p.ownerId));
       return v ? v.active === true : true;
     }
     function renderProducts() {
@@ -795,21 +825,6 @@
         if (window.aitdadaFirebase?.startRealtimeAdminSync) window.aitdadaFirebase.startRealtimeAdminSync();
       } finally { btn.disabled = false; btn.textContent = "دخول للوحة التحكم"; }
     }
-    function toggleStoreRequestForm() { const b = document.getElementById("storeRequestFormBox"); b.style.display = b.style.display === "none" ? "block" : "none"; }
-    async function sendStoreRequestToOwner() {
-      const err = document.getElementById("reqError"), btn = document.getElementById("reqSubmitBtn"); err.style.display = "none";
-      const name = document.getElementById("reqName").value.trim(), phone = document.getElementById("reqPhone").value.trim(), activity = document.getElementById("reqActivity").value.trim(), location = document.getElementById("reqLocation").value.trim();
-      if (!name || !phone || !activity || !location) { err.textContent = "⚠️ عمّر جميع الخانات."; err.style.display = "block"; return; }
-      btn.disabled = true; btn.textContent = "⏳ جاري الإرسال...";
-      try {
-        const payload = { type: "طلب كود", name, phone, activity, location, code: null, activated: false, date: new Date().toLocaleString("ar-MA") };
-        if (window.aitdadaFirebase?.sendStoreRequest) await window.aitdadaFirebase.sendStoreRequest(payload);
-        else { storeRequests.unshift({ id: Date.now(), ...payload }); saveAll(); }
-        ["reqName", "reqPhone", "reqActivity", "reqLocation"].forEach(id => document.getElementById(id).value = "");
-        document.getElementById("storeRequestFormBox").style.display = "none"; showToast("✅ وصل طلبك للوحة التحكم ديال المالك!");
-      } catch (e) { err.textContent = "❌ " + (e?.code || "تعذر الإرسال"); err.style.display = "block"; }
-      finally { btn.disabled = false; btn.textContent = "📩 إرسال الطلب للمالك"; }
-    }
     async function registerVendor() {
       const err = document.getElementById("vRegError"), btn = document.getElementById("vRegBtn"); err.style.display = "none";
       const code = normalizeCode(document.getElementById("vRegInviteCode").value);
@@ -820,12 +835,15 @@
       btn.disabled = true; btn.textContent = "⏳ جاري التسجيل...";
       try {
         const vendorDocId = "v_" + Date.now();
-        const vendorData = { id: vendorDocId, role: "vendor", name, phone, activity, location, pin, active: false, createdAt: new Date().toLocaleString("ar-MA") };
+        const vendorData = { id: vendorDocId, role: "vendor", name, phone, activity, location, pin, active: true, createdAt: new Date().toLocaleString("ar-MA") };
         if (window.aitdadaFirebase?.saveVendor) await window.aitdadaFirebase.saveVendor(vendorDocId, vendorData);
-        if (window.aitdadaFirebase?.sendStoreRequest) await window.aitdadaFirebase.sendStoreRequest({ vendorId: vendorDocId, type: "تسجيل محل جديد", name, phone, activity, location, code, activated: false, date: new Date().toLocaleString("ar-MA") });
         if (typeof inviteObj === "object" && inviteObj.docId && window.aitdadaFirebase?.deleteInvite) await window.aitdadaFirebase.deleteInvite(inviteObj.docId);
         allowedInvites = allowedInvites.filter(c => normalizeCode(typeof c === "string" ? c : c.code) !== code);
-        saveAll(); closeModal("pinModal"); showToast("✅ تسجل المحل ووصل الطلب للمالك!");
+        vendors.push(vendorData);
+        currentUser = { ...vendorData, role: "vendor" };
+        saveAll(); closeModal("pinModal"); renderProducts(); openControlPanel();
+        if (window.aitdadaFirebase?.startVendorLiveWatch) window.aitdadaFirebase.startVendorLiveWatch(vendorDocId);
+        showToast("✅ تم إنشاء المتجر ودخلتي للوحة ديالو!");
       } catch (e) { err.textContent = "❌ " + (e?.code || "خطأ في التسجيل"); err.style.display = "block"; }
       finally { btn.disabled = false; btn.textContent = "✅ تسجيل المحل (200 درهم)"; }
     }
@@ -853,7 +871,11 @@
       const isAdmin = currentUser.role === "admin";
       document.getElementById("accName").textContent = currentUser.name;
       document.getElementById("accMeta").textContent = currentUser.phone + " • " + currentUser.location;
-      ["logoSettingsSection", "promoSettingsSection", "deliverySettingsSection", "invitesSettingsSection", "storeRequestsAdminSection", "complaintsAdminSection", "vendorsSection"].forEach(id => document.getElementById(id).style.display = isAdmin ? "block" : "none");
+      ["logoSettingsSection", "promoSettingsSection", "deliverySettingsSection", "invitesSettingsSection", "complaintsAdminSection", "vendorsSection"].forEach(id => document.getElementById(id).style.display = isAdmin ? "block" : "none");
+      document.getElementById("adminInvCartBtn").style.display = isAdmin ? "inline-flex" : "none";
+      document.getElementById("adminInvQuickBtn").style.display = isAdmin ? "inline-flex" : "none";
+      document.getElementById("adminPinBtn").style.display = isAdmin ? "inline-flex" : "none";
+      document.getElementById("adminPanelTitle").textContent = isAdmin ? "⚙️ لوحة التحكم (المالك)" : ("🏪 لوحة تحكم " + currentUser.name);
       if (isAdmin) {
         document.getElementById("brandLogoInput").value = brandLogo === LOGO_A_FALLBACK ? "" : brandLogo;
         populatePromoProductsSelect(dailyPromo.productId || "");
@@ -864,7 +886,7 @@
         updatePromoPreview(dailyPromo.img || "");
         document.getElementById("storeWaInput").value = WHATSAPP_STORE;
         document.getElementById("foodWaInput").value = WHATSAPP_FOOD;
-        renderInvites(); renderRequests(); renderComplaints(); renderVendors();
+        renderInvites(); renderComplaints(); renderVendors();
       }
       renderAdminProducts(); openModal("adminModal");
     }
@@ -879,28 +901,6 @@
       allowedInvites = allowedInvites.filter(x => normalizeCode(typeof x === "string" ? x : x.code) !== normalizeCode(code)); saveAll(); renderInvites();
     }
     function renderInvites() { document.getElementById("allowedInvitesList").innerHTML = allowedInvites.length ? allowedInvites.map(x => { const code = typeof x === "string" ? x : x.code; return `<span class="invite-chip">🎫 ${code} <button type="button" class="invite-del-btn" onclick="deleteInviteCode('${code}')">×</button></span>`; }).join("") : "<p>لا توجد أكواد.</p>"; }
-    async function generateCodeForRequest(id) {
-      const r = storeRequests.find(x => String(x.id) === String(id)); if (!r) return;
-      const code = "AIT-" + Math.floor(1000 + Math.random() * 9000); r.code = code;
-      if (window.aitdadaFirebase?.updateStoreRequest) await window.aitdadaFirebase.updateStoreRequest(String(id), { code }).catch(() => {});
-      if (window.aitdadaFirebase?.addInvite) { const docId = await window.aitdadaFirebase.addInvite(code).catch(() => null); allowedInvites.push({ code, docId }); }
-      saveAll(); renderInvites(); renderRequests(); showToast("🎟️ " + code);
-    }
-    async function activateVendorFromRequest(vendorId, reqId) {
-      const v = vendors.find(x => String(x.id) === String(vendorId)); if (v) v.active = true;
-      const r = storeRequests.find(x => String(x.id) === String(reqId)); if (r) r.activated = true;
-      if (window.aitdadaFirebase?.setVendorActive) await window.aitdadaFirebase.setVendorActive(String(vendorId), true).catch(() => {});
-      if (window.aitdadaFirebase?.updateStoreRequest) await window.aitdadaFirebase.updateStoreRequest(String(reqId), { activated: true }).catch(() => {});
-      saveAll(); renderVendors(); renderRequests(); renderProducts(); showToast("✅ تفعل المحل!");
-    }
-    async function deleteStoreRequest(id) {
-      if (window.aitdadaFirebase?.deleteStoreRequest) await window.aitdadaFirebase.deleteStoreRequest(String(id)).catch(() => {});
-      storeRequests = storeRequests.filter(r => String(r.id) !== String(id)); saveAll(); renderRequests();
-    }
-    function renderRequests() {
-      document.getElementById("storeRequestsCount").textContent = storeRequests.length;
-      document.getElementById("storeRequestsAdminList").innerHTML = storeRequests.length ? storeRequests.map(r => `<div class="store-req-card"><div style="display:flex;justify-content:space-between;"><strong>${r.name}</strong> (${r.type})<button type="button" class="btn-sm" style="background:#fee2e2;color:#b91c1c;padding:3px 7px;font-size:0.72rem;" onclick="deleteStoreRequest('${String(r.id).replace(/'/g, "")}')">🗑️</button></div><div>📞 ${r.phone} • 📍 ${r.location}</div>${r.code ? `<div>🎟️ ${r.code}</div>` : ""}<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">${!r.code ? `<button type="button" class="btn-sm" style="background:#1d4ed8;color:#fff;" onclick="generateCodeForRequest('${String(r.id).replace(/'/g, "")}')">توليد كود</button>` : ""}${r.vendorId && !r.activated ? `<button type="button" class="btn-sm" style="background:#16a34a;color:#fff;" onclick="activateVendorFromRequest('${String(r.vendorId).replace(/'/g, "")}','${String(r.id).replace(/'/g, "")}')">تفعيل المحل</button>` : ""}</div></div>`).join("") : "<p>لا توجد طلبات.</p>";
-    }
     function renderComplaints() {
       document.getElementById("complaintsCount").textContent = complaints.length;
       document.getElementById("complaintsAdminList").innerHTML = complaints.length ? complaints.map(c => `<div class="complaint-card"><div style="display:flex;justify-content:space-between;"><strong>${c.type}</strong><button type="button" class="btn-sm" style="background:#fee2e2;color:#b91c1c;padding:4px 8px;font-size:0.74rem;" onclick="deleteComplaintItem('${String(c.id).replace(/'/g, "")}')">🗑️ حذف</button></div><div>${c.name} • 📞 ${c.phone}</div><div style="margin:4px 0;">${c.message}</div><div style="font-size:0.75rem;color:#64748b;">🕒 ${c.date || "الآن"}</div></div>`).join("") : "<p>لا توجد شكايات.</p>";
@@ -921,9 +921,35 @@
       document.getElementById("vendorsCount").textContent = vendors.length;
       document.getElementById("vendorsListBox").innerHTML = vendors.length ? vendors.map(v => `<div class="vendor-card ${v.active ? '' : 'stopped'}"><strong>🏪 ${v.name}</strong> • ${v.phone} • ${v.active ? '🟢 أونلاين' : '🔴 متوقف'}<div style="margin-top:6px;display:flex;gap:6px;"><button type="button" class="btn-sm" style="background:${v.active ? '#dc2626' : '#16a34a'};color:#fff;" onclick="toggleVendorStatus('${String(v.id).replace(/'/g, "")}')">${v.active ? '⛔ إيقاف' : '🟢 تشغيل'}</button><button type="button" class="btn-sm" style="background:#fee2e2;color:#b91c1c;" onclick="deleteVendorAccount('${String(v.id).replace(/'/g, "")}')">🗑️ حذف</button></div></div>`).join("") : "<p>لا توجد محلات.</p>";
     }
+    function deleteProduct(id) {
+      const p = products.find(x => x.id === id);
+      if (!p || !canManageProduct(p)) { showToast("⛔ ما عندكش صلاحية تحذف هاد المنتوج."); return; }
+      if (!confirm("واش متأكد بغيتي تحذف هاد المنتوج؟")) return;
+      products = products.filter(x => x.id !== id);
+      saveAll(); renderProducts(); renderAdminProducts();
+      if (currentUser?.role === "admin") populatePromoProductsSelect(dailyPromo.productId || "");
+      showToast("🗑️ تحذف المنتوج!");
+    }
+    function toggleProductStock(id) {
+      const p = products.find(x => x.id === id);
+      if (!p || !canManageProduct(p)) return;
+      p.inStock = p.inStock === false ? true : false;
+      saveAll(); renderProducts(); renderAdminProducts();
+      showToast(p.inStock ? "🟢 المنتوج متوفر" : "🔴 المنتوج غير متوفر");
+    }
     function renderAdminProducts() {
-      const list = currentUser.role === "admin" ? products : products.filter(p => p.ownerId === currentUser.id);
-      document.getElementById("adminProductsList").innerHTML = list.map(p => `<div class="admin-prod-row"><span>${p.name} (${p.inStock === false ? 'غير متوفر' : 'متوفر'})</span><div style="display:flex;gap:4px;"><input type="number" class="price-quick-input" value="${p.price}" onchange="quickUpdatePrice(${p.id},this.value)"><button type="button" class="btn-sm" style="background:#f59e0b;" onclick="openProductEditor(${p.id})">✏️</button>${currentUser.role === "admin" ? `<button type="button" class="btn-sm" style="background:#dc2626;color:#fff;" onclick="quickPromoProduct(${p.id})">📢</button>` : ""}</div></div>`).join("");
+      const list = currentUser.role === "admin" ? products : products.filter(p => String(p.ownerId) === String(currentUser.id));
+      document.getElementById("adminProductsList").innerHTML = list.length ? list.map(p => `
+        <div class="admin-prod-row">
+          <span>${p.name} <button type="button" class="btn-sm" style="padding:2px 7px;font-size:0.7rem;background:${p.inStock === false ? '#fee2e2' : '#dcfce7'};color:${p.inStock === false ? '#b91c1c' : '#166534'};" onclick="toggleProductStock(${p.id})">${p.inStock === false ? 'غير متوفر' : 'متوفر'}</button></span>
+          <div style="display:flex;gap:4px;align-items:center;">
+            <input type="number" class="price-quick-input" value="${p.price}" onchange="quickUpdatePrice(${p.id},this.value)">
+            <button type="button" class="btn-sm" style="background:#f59e0b;" onclick="openProductEditor(${p.id})">✏️</button>
+            <button type="button" class="btn-del-prod" onclick="deleteProduct(${p.id})">🗑️</button>
+            ${currentUser.role === "admin" ? `<button type="button" class="btn-sm" style="background:#dc2626;color:#fff;" onclick="quickPromoProduct(${p.id})">📢</button>` : ""}
+          </div>
+        </div>
+      `).join("") : "<p>مازال ما ضفتي حتى منتوج لمحلك.</p>";
     }
     function quickUpdatePrice(id, val) { const p = products.find(x => x.id === id); if (p && canManageProduct(p)) { p.price = parseFloat(val) || p.price; saveAll(); renderProducts(); } }
     function populateEditorCategories(sel) { const sec = document.getElementById("editSection").value; document.getElementById("editCategory").innerHTML = CATEGORIES_MAP[sec].filter(c => c !== "الكل").map(c => `<option value="${c}" ${c === sel ? 'selected' : ''}>${c}</option>`).join(""); }
@@ -937,7 +963,7 @@
       if (!name || isNaN(price)) return;
       const data = { name, price, section: document.getElementById("editSection").value, category: document.getElementById("editCategory").value, img: document.getElementById("editImageUrl").value.trim(), inStock: !!document.getElementById("editInStock").checked };
       if (idVal) { const i = products.findIndex(p => p.id === Number(idVal)); if (i > -1 && canManageProduct(products[i])) products[i] = { ...products[i], ...data }; }
-      else products.push({ id: products.length ? Math.max(...products.map(p => p.id)) + 1 : 1, ownerId: currentUser.id, ...data });
+      else products.push({ id: products.length ? Math.max(...products.map(p => p.id)) + 1 : 1, ownerId: currentUser.role === 'admin' ? 'main' : String(currentUser.id), ...data });
       saveAll(); closeModal("editorModal"); renderProducts(); renderAdminProducts(); populatePromoProductsSelect(dailyPromo.productId || "");
     }
     function openChangePinModal(mode = "admin") { changePinMode = mode; document.getElementById("changePinError").style.display = "none"; ["oldPinInput", "newPinInput", "confirmPinInput"].forEach(id => document.getElementById(id).value = ""); document.getElementById("changePinPhoneGroup").style.display = mode === "vendor" ? "block" : "none"; openModal("changePinModal"); }
@@ -975,7 +1001,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCT6KrOy_rnXHwygstwPF7xtG3CNeAbjnQ",
@@ -989,7 +1015,7 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    let unsubscribeComplaints = null, unsubscribeSettings = null, unsubscribeRequests = null, unsubscribeInvites = null, unsubscribeVendors = null, unsubscribeSingleVendor = null;
+    let unsubscribeComplaints = null, unsubscribeSettings = null, unsubscribeInvites = null, unsubscribeVendors = null, unsubscribeSingleVendor = null;
 
     function setSyncStatus(msg, ok = true) { const el = document.getElementById("complaintsSyncStatus"); if (!el) return; el.textContent = msg; el.style.background = ok ? "#dcfce7" : "#fee2e2"; el.style.color = ok ? "#166534" : "#b91c1c"; }
 
@@ -1025,16 +1051,8 @@
           setSyncStatus("🟢 متصل مباشرة مع Firestore (" + complaints.length + ")", true);
           const countEl = document.getElementById("complaintsCount"); if (countEl) countEl.textContent = complaints.length;
           if (typeof renderComplaints === "function") renderComplaints();
-          const badge = document.getElementById("ownerInboxBadge"); if (badge && currentUser?.role === "admin") { badge.textContent = complaints.length + storeRequests.length; badge.classList.toggle("show", (complaints.length + storeRequests.length) > 0); }
+          const badge = document.getElementById("ownerInboxBadge"); if (badge && currentUser?.role === "admin") { badge.textContent = complaints.length; badge.classList.toggle("show", complaints.length > 0); }
         }, (err) => setSyncStatus("🔴 خطأ في Firestore: " + (err?.code || "permission-denied"), false));
-      }
-      if (!unsubscribeRequests) {
-        unsubscribeRequests = onSnapshot(query(collection(db, "storeRequests"), orderBy("createdAt", "desc")), (snap) => {
-          storeRequests = snap.docs.map(d => ({ id: d.id, ...d.data(), date: d.data().createdAt?.toDate ? d.data().createdAt.toDate().toLocaleString("ar-MA") : (d.data().date || "الآن") }));
-          localStorage.setItem("aitdada_store_requests_v3", JSON.stringify(storeRequests));
-          if (typeof renderRequests === "function" && currentUser?.role === "admin") renderRequests();
-          const badge = document.getElementById("ownerInboxBadge"); if (badge && currentUser?.role === "admin") { badge.textContent = complaints.length + storeRequests.length; badge.classList.toggle("show", (complaints.length + storeRequests.length) > 0); }
-        }, () => {});
       }
       if (!unsubscribeVendors) {
         unsubscribeVendors = onSnapshot(collection(db, "vendors"), (snap) => {
@@ -1063,9 +1081,6 @@
       deleteComplaint: (id) => deleteDoc(doc(db, "complaints", id)),
       saveSettings: (data) => setDoc(doc(db, "store", "settings"), data, { merge: true }),
       sendOrder: (items, total, phone = "") => addDoc(collection(db, "orders"), { items, total, phone, createdAt: serverTimestamp() }),
-      sendStoreRequest: (data) => addDoc(collection(db, "storeRequests"), { ...data, createdAt: serverTimestamp() }),
-      updateStoreRequest: (id, data) => updateDoc(doc(db, "storeRequests", id), data),
-      deleteStoreRequest: (id) => deleteDoc(doc(db, "storeRequests", id)),
       addInvite: async (code) => { const ref = await addDoc(collection(db, "invites"), { code, createdAt: serverTimestamp() }); return ref.id; },
       deleteInvite: (docId) => deleteDoc(doc(db, "invites", docId)),
       saveVendor: (id, data) => setDoc(doc(db, "vendors", id), data, { merge: true }),
