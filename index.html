@@ -233,4 +233,630 @@
       <div class="form-group"><label>الاسم *:</label><input type="text" id="compName" class="form-control"></div>
       <div class="form-group"><label>رقم الهاتف للتواصل معك *:</label><input type="tel" id="compPhone" class="form-control" placeholder="06XXXXXXXX"></div>
       <div class="form-group"><label>الوصف *:</label><textarea id="compMsg" rows="3" class="form-control"></textarea></div>
-      <div id="compError" class="or
+      <div id="compError" class="order-error"></div>
+      <button type="button" id="compSubmitBtn" class="btn-whatsapp" style="background:#dc2626;" onclick="submitComplaintForm()">📩 إرسال الشكاية</button>
+    </div>
+  </div>
+
+  <!-- بوابة لوحة التحكم -->
+  <div id="pinModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-header"><h3>🔐 دخول لوحة التحكم</h3><button type="button" class="close-btn" onclick="closeModal('pinModal')">✕</button></div>
+      <div id="gateTabsBar" class="gate-tabs">
+        <button type="button" id="gtab-admin" class="gate-tab" style="display:none;" onclick="switchGateTab('admin')">👑 المدير</button>
+        <button type="button" id="gtab-vlogin" class="gate-tab active" onclick="switchGateTab('vlogin')">🔑 دخول محل</button>
+        <button type="button" id="gtab-vreg" class="gate-tab" onclick="switchGateTab('vreg')">🏪 محل جديد</button>
+      </div>
+
+      <div id="gpane-admin" class="gate-pane">
+        <div class="form-group"><label>الرمز السري للمالك (موحد عبر Firestore):</label><input type="password" id="pinInput" class="form-control" inputmode="numeric"></div>
+        <div id="pinError" class="order-error">❌ الرمز السري غير صحيح!</div>
+        <button type="button" id="adminLoginBtn" class="btn-whatsapp" onclick="verifyAdminPin()">دخول للوحة التحكم</button>
+        <button type="button" class="btn-change-pin-link" onclick="openChangePinModal('admin')">🔑 تغيير كلمة سر المالك</button>
+      </div>
+
+      <div id="gpane-vlogin" class="gate-pane active">
+        <div class="form-group"><label>رقم الهاتف (النمرة):</label><input type="tel" id="vLoginPhone" class="form-control" placeholder="06XXXXXXXX" oninput="checkOwnerPhoneUnlock(this.value)"></div>
+        <div class="form-group"><label>الرمز السري للمحل:</label><input type="password" id="vLoginPin" class="form-control" inputmode="numeric"></div>
+        <div id="vLoginError" class="order-error"></div>
+        <button type="button" id="vLoginBtn" class="btn-whatsapp" onclick="loginVendor()">دخول لمحلي</button>
+        <button type="button" class="btn-change-pin-link" onclick="openChangePinModal('vendor')">🔑 تغيير كلمة سر المحل</button>
+      </div>
+
+      <div id="gpane-vreg" class="gate-pane">
+        <div class="sub-box">🔐 <strong>فتح محل جديد يتطلب كود موافقة من المالك</strong> (اشتراك 200 درهم).</div>
+        <button type="button" class="btn-req-toggle" onclick="toggleStoreRequestForm()">📩 ما عندكش كود؟ طلب كود من المالك</button>
+        <div id="storeRequestFormBox" style="display:none;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:10px;margin-bottom:12px;">
+          <div class="form-group"><label>الاسم / المحل *:</label><input type="text" id="reqName" class="form-control"></div>
+          <div class="form-group"><label>الهاتف *:</label><input type="tel" id="reqPhone" class="form-control"></div>
+          <div class="form-group"><label>النشاط *:</label><input type="text" id="reqActivity" class="form-control"></div>
+          <div class="form-group"><label>الموقع *:</label><input type="text" id="reqLocation" class="form-control"></div>
+          <div id="reqError" class="order-error"></div>
+          <button type="button" id="reqSubmitBtn" class="btn-whatsapp" style="background:#1d4ed8;" onclick="sendStoreRequestToOwner()">📩 إرسال الطلب للمالك</button>
+        </div>
+        <div class="form-group"><label>الكود المسموح من المالك *:</label><input type="text" id="vRegInviteCode" class="form-control" placeholder="أدخل الكود اللي عطاك المالك"></div>
+        <div class="form-group"><label>اسم المحل / المالك *:</label><input type="text" id="vRegName" class="form-control"></div>
+        <div class="form-group"><label>النمرة *:</label><input type="tel" id="vRegPhone" class="form-control"></div>
+        <div class="form-group"><label>النشاط التجاري *:</label><input type="text" id="vRegActivity" class="form-control"></div>
+        <div class="form-group"><label>موقع المحل *:</label><input type="text" id="vRegLocation" class="form-control"></div>
+        <div class="form-group"><label>رمز سري خاص بالمحل *:</label><input type="password" id="vRegPin" class="form-control" inputmode="numeric"></div>
+        <div id="vRegError" class="order-error"></div>
+        <button type="button" id="vRegBtn" class="btn-whatsapp" style="background:#d97706;" onclick="registerVendor()">✅ تسجيل المحل (200 درهم)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- لوحة التحكم -->
+  <div id="adminModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-header"><h3 id="adminPanelTitle">⚙️ لوحة التحكم</h3><button type="button" class="close-btn" onclick="closeModal('adminModal')">✕</button></div>
+      <div class="account-bar">
+        <div><strong id="accName"></strong><div id="accMeta" style="font-size:0.78rem;color:#475569;"></div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-sm btn-header-invoice" onclick="openInvoiceModal('cart')">🧾 فاتورة السلة</button>
+          <button type="button" class="btn-sm btn-header-invoice" onclick="openInvoiceModal('quick')">🧾 فاتورة سريع</button>
+          <button type="button" class="btn-sm btn-change-pin-link" style="width:auto;margin:0;padding:6px 10px;" onclick="openChangePinModal('admin')">🔑 كلمة السر</button>
+          <button type="button" class="btn-sm" style="background:#fee2e2;color:#b91c1c;" onclick="logoutAccount()">🚪 خروج</button>
+        </div>
+      </div>
+
+      <div id="promoSettingsSection" class="promo-admin-box" style="display:none;">
+        <h4>📢 الإشهار اليومي (يتبدل عند الزبناء في نفس التوقيت):</h4>
+        <div class="form-group" style="margin-top:8px;"><label><input type="checkbox" id="promoActiveInput" checked> تفعيل عرض الإشهار اليومي للزبناء</label></div>
+        <div class="form-group">
+          <label>📦 اختر منتوج من الصفحة باش دير ليه إشهار (اختياري):</label>
+          <select id="promoProductSelect" class="form-control" onchange="onSelectPromoProduct(this.value)">
+            <option value="">-- إشهار مخصص (أو اختر منتوجاً) --</option>
+          </select>
+        </div>
+        <div class="form-group"><label>عنوان الإشهار:</label><input type="text" id="promoTitleInput" class="form-control"></div>
+        <div class="form-group"><label>تفاصيل الإشهار:</label><input type="text" id="promoDescInput" class="form-control"></div>
+        <div class="form-group">
+          <label>صورة الإشهار من الهاتف أو رابط:</label>
+          <div class="promo-upload-row">
+            <label class="btn-sm" style="background:#0f766e;color:#fff;cursor:pointer;">
+              📷 تحميل صورة من الهاتف
+              <input type="file" id="promoFileInput" accept="image/*" style="display:none;" onchange="handlePromoFileUpload(event)">
+            </label>
+            <button type="button" class="btn-sm" style="background:#fee2e2;color:#b91c1c;" onclick="clearPromoImage()">🗑️ إزالة الصورة</button>
+          </div>
+          <input type="text" id="promoImgInput" class="form-control" style="margin-top:6px;" placeholder="أو حط رابط صورة..." oninput="updatePromoPreviewFromInput()">
+          <div class="promo-preview-box">
+            <img id="promoPreviewImg" class="promo-preview-img" src="1000364557.jpg" alt="معاينة" onerror="this.onerror=null;this.src=LOGO_A_FALLBACK;">
+            <span id="promoPreviewStatus" style="font-size:0.78rem;color:#475569;font-weight:700;">لا توجد صورة مختارة</span>
+          </div>
+        </div>
+        <button type="button" class="btn-whatsapp" style="background:#d97706;" onclick="saveDailyPromo()">💾 نشر الإشهار للزبناء</button>
+      </div>
+
+      <div id="deliverySettingsSection" class="delivery-box" style="display:none;">
+        <h4>📞 أرقام التوصيل والواتساب (كتتبدل عند الزبناء كاملين):</h4>
+        <div class="form-group" style="margin-top:8px;"><label>رقم المتجر / القائمة الرئيسية:</label><input type="tel" id="storeWaInput" class="form-control"></div>
+        <div class="form-group"><label>رقم قائمة الماكلة / الطلب السريع:</label><input type="tel" id="foodWaInput" class="form-control"></div>
+        <button type="button" class="btn-whatsapp" style="background:#0284c7;" onclick="saveDeliveryNumbers()">💾 حفظ الأرقام عند جميع الزبناء</button>
+      </div>
+
+      <div id="invitesSettingsSection" class="invites-box" style="display:none;">
+        <h4>🎟️ الأكواد المسموحة لفتح محل جديد (أدخل أي كود عشوائي):</h4>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <input type="text" id="newInviteCodeInput" class="form-control" placeholder="مثلاً: 7781 أو VIP-A">
+          <button type="button" class="btn-sm" style="background:#1d4ed8;color:#fff;" onclick="addAllowedInviteCode()">➕</button>
+        </div>
+        <div id="allowedInvitesList"></div>
+      </div>
+
+      <div id="storeRequestsAdminSection" style="display:none;margin-bottom:12px;">
+        <h4>📩 طلبات المحلات (<span id="storeRequestsCount">0</span>):</h4>
+        <div id="storeRequestsAdminList"></div>
+      </div>
+
+      <div id="complaintsAdminSection" style="display:none;margin-bottom:12px;">
+        <h4>⚠️ شكايات الزبناء (<span id="complaintsCount">0</span>):</h4>
+        <div id="complaintsSyncStatus" class="sync-status">⏳ جاري الربط مع Firestore...</div>
+        <div id="complaintsAdminList"></div>
+      </div>
+
+      <div id="vendorsSection" style="display:none;margin-bottom:12px;">
+        <h4>🏪 المحلات المشاركة (<span id="vendorsCount">0</span>):</h4>
+        <div id="vendorsListBox"></div>
+      </div>
+
+      <div style="margin-bottom:10px;"><button type="button" class="btn-whatsapp" onclick="openProductEditor()">➕ إضافة منتوج</button></div>
+      <div id="adminProductsList"></div>
+    </div>
+  </div>
+
+  <!-- تغيير كلمة السر -->
+  <div id="changePinModal" class="modal" style="z-index:260;">
+    <div class="modal-box">
+      <div class="modal-header"><h3>🔑 تغيير كلمة السر</h3><button type="button" class="close-btn" onclick="closeModal('changePinModal')">✕</button></div>
+      <div id="changePinPhoneGroup" class="form-group" style="display:none;"><label>رقم هاتف المحل:</label><input type="tel" id="changePinPhoneInput" class="form-control"></div>
+      <div class="form-group"><label>الحالية:</label><input type="password" id="oldPinInput" class="form-control" inputmode="numeric"></div>
+      <div class="form-group"><label>الجديدة:</label><input type="password" id="newPinInput" class="form-control" inputmode="numeric"></div>
+      <div class="form-group"><label>تأكيد الجديدة:</label><input type="password" id="confirmPinInput" class="form-control" inputmode="numeric"></div>
+      <div id="changePinError" class="order-error"></div>
+      <button type="button" id="savePinBtn" class="btn-whatsapp" onclick="saveNewPin()">💾 حفظ</button>
+    </div>
+  </div>
+
+  <!-- تعديل/إضافة منتوج -->
+  <div id="editorModal" class="modal" style="z-index:250;">
+    <div class="modal-box">
+      <div class="modal-header"><h3>📦 منتوج</h3><button type="button" class="close-btn" onclick="closeModal('editorModal')">✕</button></div>
+      <input type="hidden" id="editId">
+      <div class="form-group"><label>الاسم:</label><input type="text" id="editName" class="form-control"></div>
+      <div class="form-group"><label>الثمن:</label><input type="number" id="editPrice" class="form-control"></div>
+      <div class="form-group"><label>القسم:</label><select id="editSection" class="form-control" onchange="populateEditorCategories()"><option value="store">المتجر</option><option value="food">الماكلة</option></select></div>
+      <div class="form-group"><label>التصنيف:</label><select id="editCategory" class="form-control"></select></div>
+      <div class="form-group"><label>رابط الصورة:</label><input type="text" id="editImageUrl" class="form-control"></div>
+      <button type="button" class="btn-whatsapp" onclick="saveProduct()">💾 حفظ</button>
+    </div>
+  </div>
+
+  <!-- كود بار -->
+  <div id="scannerModal" class="modal" style="z-index:300;">
+    <div class="modal-box">
+      <div class="modal-header"><h3>📷 مسح كود بار</h3><button type="button" class="close-btn" onclick="stopBarcodeScanner()">✕</button></div>
+      <div id="scannerStatus" style="margin-bottom:8px;font-weight:700;">⏳ جاري التحضير...</div>
+      <div id="barcodeReader"></div>
+    </div>
+  </div>
+
+  <script>
+    const OWNER_UNLOCK_PHONE = "0641816185";
+    const DEFAULT_ADMIN_PIN = "1234";
+    let WHATSAPP_STORE = localStorage.getItem("aitdada_wa_store_v3") || "212720651500";
+    let WHATSAPP_FOOD = localStorage.getItem("aitdada_wa_food_v3") || "212656756062";
+    let dailyPromo = JSON.parse(localStorage.getItem("aitdada_daily_promo_v3") || "null") || { active: true, productId: null, title: "Ait Dada", desc: "أجود المنتوجات والماكلة السريعة حتى لباب الدار", img: "1000364557.jpg" };
+    let promoDismissedFor = sessionStorage.getItem("aitdada_promo_dismissed") || "";
+    const CATEGORIES_MAP = {
+      store: ["الكل", "المواد الغذائية", "مواد التنظيف", "مواد التجميل"],
+      food: ["الكل", "طاكوس", "ساندويتش", "محلبة", "عواصر وعصير", "فواكه جافة"]
+    };
+    const DEFAULT_PRODUCTS = [
+      {id:1,ownerId:"main",barcode:"611100000001",section:"store",category:"المواد الغذائية",name:"زيت المائدة 2 لتر",price:38,img:"https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=400"},
+      {id:2,ownerId:"main",barcode:"611100000002",section:"store",category:"المواد الغذائية",name:"دقيق ممتاز 5 كلغ",price:45,img:"https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=400"},
+      {id:3,ownerId:"main",barcode:"611100000003",section:"store",category:"مواد التنظيف",name:"سائل تنظيف الأرضيات 2 لتر",price:22,img:"https://images.unsplash.com/photo-1585421514738-01798e348b17?w=400"},
+      {id:7,ownerId:"main",barcode:"",section:"food",category:"طاكوس",name:"طاكوس ميكست كبير",price:35,img:"https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=400"},
+      {id:8,ownerId:"main",barcode:"",section:"food",category:"ساندويتش",name:"ساندويتش دجاج مشوي",price:25,img:"https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=400"}
+    ];
+
+    let remoteAdminPin = localStorage.getItem("aitdada_admin_pin_v3") || DEFAULT_ADMIN_PIN;
+    let changePinMode = "admin";
+    let allowedInvites = JSON.parse(localStorage.getItem("aitdada_allowed_invites_v3") || "[]");
+    let storeRequests = JSON.parse(localStorage.getItem("aitdada_store_requests_v3") || "[]");
+    let vendors = JSON.parse(localStorage.getItem("aitdada_vendors_v3") || "[]");
+    let complaints = JSON.parse(localStorage.getItem("aitdada_complaints_v3") || "[]");
+    let products = JSON.parse(localStorage.getItem("aitdada_products_v3") || "null") || DEFAULT_PRODUCTS.slice();
+    let currentSection = "store", currentCategory = "الكل", currentUser = null, cart = [], quickCart = [];
+    let lastInvoiceText = "", btPrinterChar = null, html5QrCode = null, isScannerRunning = false;
+
+    function normalizeWaNumber(v) {
+      let d = String(v || "").replace(/\D/g, "");
+      if (d.startsWith("00212")) d = d.slice(2);
+      if (d.startsWith("0") && d.length === 10) d = "212" + d.slice(1);
+      return d;
+    }
+    function normalizePhone(v) { return String(v || "").replace(/\D/g, ""); }
+    function normalizeCode(v) { return String(v || "").trim().toUpperCase(); }
+
+    function saveAll() {
+      localStorage.setItem("aitdada_admin_pin_v3", remoteAdminPin);
+      localStorage.setItem("aitdada_allowed_invites_v3", JSON.stringify(allowedInvites));
+      localStorage.setItem("aitdada_store_requests_v3", JSON.stringify(storeRequests));
+      localStorage.setItem("aitdada_vendors_v3", JSON.stringify(vendors));
+      localStorage.setItem("aitdada_complaints_v3", JSON.stringify(complaints));
+      localStorage.setItem("aitdada_products_v3", JSON.stringify(products));
+      localStorage.setItem("aitdada_wa_store_v3", WHATSAPP_STORE);
+      localStorage.setItem("aitdada_wa_food_v3", WHATSAPP_FOOD);
+      localStorage.setItem("aitdada_daily_promo_v3", JSON.stringify(dailyPromo));
+    }
+    function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2800); }
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function renderRequests() {
+      const cnt = document.getElementById("storeRequestsCount");
+      const list = document.getElementById("storeRequestsAdminList");
+      if (cnt) cnt.textContent = storeRequests.length;
+      if (!list) return;
+      list.innerHTML = storeRequests.length
+        ? storeRequests.map(r => `<div class="store-req-card"><strong>${r.name || "محل"}</strong> • ${r.phone || ""}<br>${r.activity || ""} — ${r.location || ""}<br>الكود: <strong>${r.code || "لم يولّد بعد"}</strong> <button type="button" class="btn-sm" style="background:#1d4ed8;color:#fff;margin-top:6px;" onclick="generateCodeForRequest('${r.id}')">🎟️ توليد كود</button></div>`).join("")
+        : "<p>لا توجد طلبات حالياً.</p>";
+    }
+    function renderComplaints() {
+      const cnt = document.getElementById("complaintsCount");
+      const list = document.getElementById("complaintsAdminList");
+      const st = document.getElementById("complaintsSyncStatus");
+      if (cnt) cnt.textContent = complaints.length;
+      if (st) st.textContent = window.aitdadaFirebase ? "✅ متصل بـ Firestore" : "⚠️ وضع محلي";
+      if (!list) return;
+      list.innerHTML = complaints.length
+        ? complaints.map(c => `<div class="complaint-card"><strong>${c.type || "شكاية"}</strong> — ${c.name || ""} (${c.phone || ""})<p style="margin:6px 0;">${c.message || ""}</p><button type="button" class="btn-sm" style="background:#dc2626;color:#fff;" onclick="deleteComplaintItem('${c.id}')">🗑️ حذف</button></div>`).join("")
+        : "<p>لا توجد شكايات.</p>";
+    }
+    function renderVendors() {
+      const cnt = document.getElementById("vendorsCount");
+      const box = document.getElementById("vendorsListBox");
+      if (cnt) cnt.textContent = vendors.length;
+      if (!box) return;
+      box.innerHTML = vendors.length
+        ? vendors.map(v => `<div class="vendor-card ${v.active ? "" : "stopped"}"><strong>${v.name}</strong> • ${v.phone} • ${v.active ? "مفعّل" : "متوقف"}</div>`).join("")
+        : "<p>لا توجد محلات مسجلة.</p>";
+    }
+    function renderAdminProducts() {
+      const list = document.getElementById("adminProductsList");
+      if (!list) return;
+      const mine = products.filter(p => canManageProduct(p));
+      list.innerHTML = mine.length
+        ? mine.map(p => `<div class="admin-prod-row"><span>${p.name} — <strong>${p.price} درهم</strong></span><button type="button" class="btn-sm" style="background:#fef3c7;color:#92400e;" onclick="openProductEditor(${p.id})">✏️ تعديل</button></div>`).join("")
+        : "<p>لا توجد منتجات.</p>";
+    }
+
+    function populatePromoProductsSelect(selectedId = "") {
+      const sel = document.getElementById("promoProductSelect");
+      if (!sel) return;
+      sel.innerHTML = `<option value="">-- إشهار مخصص (أو اختر منتوجاً) --</option>` +
+        products.map(p => `<option value="${p.id}" ${String(p.id) === String(selectedId) ? "selected" : ""}>${p.name} — ${p.price} درهم</option>`).join("");
+    }
+    function onSelectPromoProduct(val) {
+      if (!val) return;
+      const p = products.find(x => String(x.id) === String(val));
+      if (!p) return;
+      document.getElementById("promoActiveInput").checked = true;
+      document.getElementById("promoTitleInput").value = p.name;
+      document.getElementById("promoDescInput").value = `ثمن اليوم: ${p.price} درهم — ${p.category}`;
+      document.getElementById("promoImgInput").value = p.img || "";
+      updatePromoPreview(p.img || "");
+    }
+    function quickPromoProduct(id) {
+      if (!currentUser || currentUser.role !== "admin") return;
+      openControlPanel();
+      populatePromoProductsSelect(id);
+      onSelectPromoProduct(id);
+      const sec = document.getElementById("promoSettingsSection");
+      if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      showToast("📢 تعمر الإشهار بالمنتوج! اضغط نشر للزبناء.");
+    }
+    function orderDailyPromoProduct() {
+      dismissDailyPromo();
+      if (dailyPromo && dailyPromo.productId) {
+        const p = products.find(x => String(x.id) === String(dailyPromo.productId));
+        if (p) { addToCart(p.id); openModal("cartModal"); return; }
+      }
+      openQuickOrderModal();
+    }
+    function dismissDailyPromo() {
+      const key = (dailyPromo.title || "") + "|" + (dailyPromo.desc || "") + "|" + (dailyPromo.productId || "");
+      promoDismissedFor = key;
+      sessionStorage.setItem("aitdada_promo_dismissed", key);
+      closeModal("dailyPromoModal");
+    }
+    function updatePromoPreview(src) {
+      const img = document.getElementById("promoPreviewImg");
+      const status = document.getElementById("promoPreviewStatus");
+      if (!img || !status) return;
+      if (src) { img.src = src; img.style.display = "block"; status.textContent = src.startsWith("data:image") ? "✅ صورة محملة من الهاتف جاهزة للنشر" : "✅ رابط صورة جاهز"; }
+      else { img.style.display = "none"; status.textContent = "لا توجد صورة مختارة"; }
+    }
+    function updatePromoPreviewFromInput() { updatePromoPreview((document.getElementById("promoImgInput").value || "").trim()); }
+    function clearPromoImage() {
+      document.getElementById("promoImgInput").value = "";
+      const fileInp = document.getElementById("promoFileInput");
+      if (fileInp) fileInp.value = "";
+      updatePromoPreview("");
+    }
+    function compressImageFile(file, maxSize = 640, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > h && w > maxSize) { h = Math.round((h * maxSize) / w); w = maxSize; }
+            else if (h > maxSize) { w = Math.round((w * maxSize) / h); h = maxSize; }
+            const canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+    async function handlePromoFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        showToast("⏳ جاري تحضير الصورة من الهاتف...");
+        const compressedDataUrl = await compressImageFile(file, 640, 0.72);
+        document.getElementById("promoImgInput").value = compressedDataUrl;
+        updatePromoPreview(compressedDataUrl);
+        showToast("✅ تم تحميل الصورة من الهاتف!");
+      } catch (e) { showToast("❌ تعذر قراءة الصورة من الهاتف."); }
+    }
+    function renderDailyPromo() {
+      const key = (dailyPromo.title || "") + "|" + (dailyPromo.desc || "") + "|" + (dailyPromo.productId || "");
+      const show = dailyPromo && dailyPromo.active && (dailyPromo.title || dailyPromo.desc || dailyPromo.img) && promoDismissedFor !== key;
+      if (!show) { closeModal("dailyPromoModal"); return; }
+      document.getElementById("dailyPromoTitle").textContent = dailyPromo.title || "عرض اليوم";
+      document.getElementById("dailyPromoDesc").textContent = dailyPromo.desc || "";
+      const img = document.getElementById("dailyPromoImg");
+      if (dailyPromo.img) { img.src = dailyPromo.img; img.style.display = "block"; } else img.style.display = "none";
+      openModal("dailyPromoModal");
+    }
+    async function saveDailyPromo() {
+      const selVal = (document.getElementById("promoProductSelect")?.value || "").trim();
+      const nextPromo = {
+        active: !!document.getElementById("promoActiveInput").checked,
+        productId: selVal ? Number(selVal) : null,
+        title: (document.getElementById("promoTitleInput").value || "").trim(),
+        desc: (document.getElementById("promoDescInput").value || "").trim(),
+        img: (document.getElementById("promoImgInput").value || "").trim()
+      };
+      dailyPromo = nextPromo; promoDismissedFor = ""; sessionStorage.removeItem("aitdada_promo_dismissed"); saveAll();
+      if (window.aitdadaFirebase?.saveSettings) {
+        try { await window.aitdadaFirebase.saveSettings({ dailyPromo: nextPromo }); showToast("✅ تنشر الإشهار اليومي وتبدّل عند الزبناء فوراً!"); }
+        catch (e) { showToast("⚠️ فشل النشر في Firestore: " + (e?.code || "")); }
+      }
+    }
+    async function saveDeliveryNumbers() {
+      const s = normalizeWaNumber(document.getElementById("storeWaInput").value);
+      const f = normalizeWaNumber(document.getElementById("foodWaInput").value);
+      if (!s || !f) { showToast("⚠️ عمّر أرقام المتجر والماكلة مزيان."); return; }
+      WHATSAPP_STORE = s; WHATSAPP_FOOD = f; saveAll();
+      if (window.aitdadaFirebase?.saveSettings) {
+        try { await window.aitdadaFirebase.saveSettings({ whatsappStore: s, whatsappFood: f }); showToast("✅ تحفظات الأرقام وتبدّلات عند جميع الزبناء!"); }
+        catch (e) { showToast("⚠️ فشل الحفظ في Firestore: " + (e?.code || "")); }
+      }
+    }
+    async function deleteComplaintItem(id) {
+      if (!id) return;
+      try {
+        if (window.aitdadaFirebase?.deleteComplaint) await window.aitdadaFirebase.deleteComplaint(String(id));
+        complaints = complaints.filter(c => String(c.id) !== String(id));
+        saveAll(); renderComplaints(); showToast("🗑️ تم حذف الشكاية!");
+      } catch (e) { showToast("❌ تعذر الحذف: " + (e?.code || "")); }
+    }
+    function buildInvoiceData(source = "cart") {
+      const isQuick = source === "quick";
+      const items = isQuick ? quickCart : cart;
+      const customer = (isQuick ? document.getElementById("quickName").value : document.getElementById("custName").value).trim() || "زبون";
+      const delivery = isQuick && items.length ? 10 : 0;
+      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+      return { invNo: "FAC-" + String(Date.now()).slice(-6), dateStr: new Date().toLocaleString("ar-MA"), customer, items, delivery, subtotal, total: subtotal + delivery };
+    }
+    function openInvoiceModal(source = "cart") {
+      if (!currentUser || currentUser.role !== "admin") { showToast("⛔ الفاتورة متاحة فقط من داخل لوحة التحكم."); return; }
+      const inv = buildInvoiceData(source);
+      if (!inv.items.length) { showToast("⚠️ السلة فارغة."); return; }
+      const rows = inv.items.map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>${i.price}</td><td>${i.price * i.qty}</td></tr>`).join("");
+      document.getElementById("invoiceContent").innerHTML = `
+        <div class="invoice-brand-head">
+          <img class="invoice-logo-a" src="${LOGO_A_FALLBACK}" alt="A">
+          <div style="flex:1;"><div class="invoice-brand-name">أيت دادا — AIT DADA</div><div class="invoice-brand-sub">كوفيد أيت دادا • رقم #${inv.invNo}</div></div>
+        </div>
+        <div style="font-size:0.8rem;color:#475569;margin-bottom:8px;">الزبون: <strong>${inv.customer}</strong> • ${inv.dateStr}</div>
+        <table class="invoice-table"><thead><tr><th>المنتوج</th><th>الكمية</th><th>الثمن</th><th>المجموع</th></tr></thead><tbody>${rows}</tbody></table>
+        ${inv.delivery ? `<div style="display:flex;justify-content:space-between;"><span>التوصيل:</span><strong>${inv.delivery} درهم</strong></div>` : ""}
+        <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1rem;color:#0f766e;margin-top:6px;"><span>المجموع الكلي:</span><span>${inv.total} درهم</span></div>
+      `;
+      lastInvoiceText = `أيت دادا - كوفيد أيت دادا\nفاتورة #${inv.invNo}\nالزبون: ${inv.customer}\n` + inv.items.map(i => `- ${i.name} ×${i.qty} = ${i.price * i.qty} درهم`).join("\n") + (inv.delivery ? `\nالتوصيل: ${inv.delivery} درهم` : "") + `\nالمجموع: ${inv.total} درهم`;
+      openModal("invoiceModal");
+    }
+    function copyInvoiceText() { if (lastInvoiceText && navigator.clipboard) navigator.clipboard.writeText(lastInvoiceText).then(() => showToast("📋 تم نسخ الفاتورة!")); }
+    async function printInvoiceBluetooth() {
+      if (!lastInvoiceText) { showToast("⚠️ ما كايناش فاتورة."); return; }
+      if (!navigator.bluetooth) { showToast("⚠️ المتصفح ما كيدعمش البلوتوث."); window.print(); return; }
+      try {
+        if (!btPrinterChar) {
+          const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ["000018f0-0000-1000-8000-00805f9b34fb","0000ff00-0000-1000-8000-00805f9b34fb","49535343-fe7d-4ae5-8fa9-9fafd205e455"] });
+          const server = await device.gatt.connect();
+          for (const service of await server.getPrimaryServices()) {
+            const writable = (await service.getCharacteristics()).find(c => c.properties.write || c.properties.writeWithoutResponse);
+            if (writable) { btPrinterChar = writable; break; }
+          }
+        }
+        if (!btPrinterChar) { showToast("❌ ما لقيناش قناة الكتابة."); return; }
+        const data = new TextEncoder().encode("\n" + lastInvoiceText + "\n\n--------------------------------\n\n\n");
+        for (let i = 0; i < data.length; i += 100) {
+          const chunk = data.slice(i, i + 100);
+          if (btPrinterChar.properties.writeWithoutResponse) await btPrinterChar.writeValueWithoutResponse(chunk);
+          else await btPrinterChar.writeValue(chunk);
+        }
+        showToast("✅ تمت الطباعة عبر البلوتوث!");
+      } catch (e) { btPrinterChar = null; showToast("⚠️ تعذرت الطباعة بالبلوتوث."); }
+    }
+    function switchSection(sec) {
+      currentSection = sec; currentCategory = "الكل";
+      document.getElementById("tab-store").className = "nav-tab" + (sec === "store" ? " active-store" : "");
+      document.getElementById("tab-food").className = "nav-tab" + (sec === "food" ? " active-food" : "");
+      document.getElementById("mainContainer").className = "container" + (sec === "food" ? " food-mode" : "");
+      renderCategories(); renderProducts();
+    }
+    function renderCategories() { document.getElementById("categoriesBar").innerHTML = CATEGORIES_MAP[currentSection].map(c => `<button type="button" class="cat-btn ${c === currentCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${c}</button>`).join(""); }
+    function selectCategory(c) { currentCategory = c; renderCategories(); renderProducts(); }
+    function canManageProduct(p) { return currentUser && (currentUser.role === "admin" || p.ownerId === currentUser.id); }
+    function isVisibleProduct(p) {
+      if (!p.ownerId || p.ownerId === "main") return true;
+      const v = vendors.find(x => x.id === p.ownerId);
+      return v ? v.active === true : true;
+    }
+    function renderProducts() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const list = products.filter(p => isVisibleProduct(p) && (q ? (p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.includes(q))) : (p.section === currentSection && (currentCategory === "الكل" || p.category === currentCategory))));
+      document.getElementById("productsGrid").innerHTML = list.map(p => `
+        <div class="card">
+          <div class="card-img-wrap"><img src="${p.img || ''}" alt="${p.name}" onerror="this.onerror=null;this.src=LOGO_A_FALLBACK;"><span class="badge">${p.category}</span></div>
+          <div class="card-body">
+            <div><div class="card-title">${p.name}</div><div class="card-price">${p.price} درهم</div></div>
+            <div>
+              <button type="button" class="btn-add" onclick="addToCart(${p.id})">➕ أضف للسلة</button>
+              ${canManageProduct(p) ? `<button type="button" class="btn-edit-prod" onclick="openProductEditor(${p.id})">✏️ تعديل</button>` : ''}
+              ${currentUser?.role === "admin" ? `<button type="button" class="btn-promo-prod" onclick="quickPromoProduct(${p.id})">📢 إشهار هاد المنتوج</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+    function addToCart(id) { const p = products.find(x => x.id === id); if (!p) return; const ex = cart.find(i => i.id === id); if (ex) ex.qty++; else cart.push({ ...p, qty: 1 }); updateCartUI(); showToast("✅ تزاد للسلة"); }
+    function changeQty(id, d) { const it = cart.find(i => i.id === id); if (!it) return; it.qty += d; if (it.qty <= 0) cart = cart.filter(i => i.id !== id); updateCartUI(); }
+    function updateCartUI() {
+      document.getElementById("cartCount").textContent = cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById("cartTotalModal").textContent = cart.reduce((s, i) => s + i.price * i.qty, 0) + " درهم";
+      document.getElementById("cartItemsList").innerHTML = cart.length ? cart.map(i => `<div class="cart-item"><span>${i.name} (${i.price}×${i.qty})</span><div class="qty-controls"><button type="button" class="qty-btn" onclick="changeQty(${i.id},-1)">-</button><strong>${i.qty}</strong><button type="button" class="qty-btn" onclick="changeQty(${i.id},1)">+</button></div></div>`).join("") : "<p>السلة فارغة.</p>";
+    }
+    function sendCartToWhatsApp() {
+      const err = document.getElementById("cartOrderError"); err.style.display = "none";
+      const name = document.getElementById("custName").value.trim();
+      if (!cart.length || !name) { err.textContent = "⚠️ عمّر الاسم وأضف منتوجات."; err.style.display = "block"; return; }
+      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      if (window.aitdadaFirebase?.sendOrder) window.aitdadaFirebase.sendOrder(cart, total, "").catch(() => {});
+      window.open(`https://wa.me/${WHATSAPP_STORE}?text=${encodeURIComponent("طلب من Ait Dada\nالاسم: " + name + "\nالمجموع: " + total + " درهم")}`, "_blank");
+    }
+    function openQuickOrderModal() { document.getElementById("quickOrderError").style.display = "none"; renderQuickSearchResults(); renderQuickSelected(); openModal("quickModal"); }
+    function renderQuickSearchResults() {
+      const q = (document.getElementById("quickSearchInput").value || "").trim().toLowerCase();
+      document.getElementById("quickSearchResults").innerHTML = products.filter(p => isVisibleProduct(p) && (!q || p.name.toLowerCase().includes(q))).map(p => `<div class="quick-res-item"><span>${p.name} (${p.price} درهم)</span><button type="button" class="btn-sm" style="background:#0f766e;color:#fff;" onclick="addQuick(${p.id})">➕</button></div>`).join("");
+    }
+    function addQuick(id) { const p = products.find(x => x.id === id); if (!p) return; const ex = quickCart.find(i => i.id === id); if (ex) ex.qty++; else quickCart.push({ ...p, qty: 1 }); renderQuickSelected(); }
+    function renderQuickSelected() {
+      const sub = quickCart.reduce((s, i) => s + i.price * i.qty, 0);
+      document.getElementById("quickGrandTotal").textContent = (sub + 10) + " درهم";
+      document.getElementById("quickSelectedList").innerHTML = quickCart.map(i => `<div>• ${i.name} ×${i.qty}</div>`).join("");
+    }
+    function sendQuickToWhatsApp() {
+      const err = document.getElementById("quickOrderError"); err.style.display = "none";
+      const name = document.getElementById("quickName").value.trim();
+      if (!quickCart.length || !name) { err.textContent = "⚠️ اختر منتوجات واكتب الاسم."; err.style.display = "block"; return; }
+      const sub = quickCart.reduce((s, i) => s + i.price * i.qty, 0);
+      if (window.aitdadaFirebase?.sendOrder) window.aitdadaFirebase.sendOrder(quickCart, sub + 10, "").catch(() => {});
+      window.open(`https://wa.me/${WHATSAPP_FOOD}?text=${encodeURIComponent("طلب سريع\nالاسم: " + name + "\nالمجموع: " + (sub + 10) + " درهم")}`, "_blank");
+    }
+    function openComplaintModal() { document.getElementById("compError").style.display = "none"; const b = document.getElementById("compSubmitBtn"); if (b) { b.disabled = false; b.textContent = "📩 إرسال الشكاية"; } openModal("complaintModal"); }
+    async function submitComplaintForm() {
+      const err = document.getElementById("compError"), btn = document.getElementById("compSubmitBtn"); err.style.display = "none";
+      const type = document.getElementById("compType").value, name = document.getElementById("compName").value.trim(), phone = document.getElementById("compPhone").value.trim(), message = document.getElementById("compMsg").value.trim();
+      if (!name || !phone || !message) { err.textContent = "⚠️ عمّر جميع الخانات."; err.style.display = "block"; return; }
+      if (!window.aitdadaFirebase?.sendComplaint) { err.textContent = "⚠️ Firebase مازال ما تحمّلش."; err.style.display = "block"; return; }
+      btn.disabled = true; btn.textContent = "⏳ جاري الإرسال...";
+      try {
+        await window.aitdadaFirebase.sendComplaint(message, { type, name, phone });
+        ["compName", "compPhone", "compMsg"].forEach(id => document.getElementById(id).value = "");
+        closeModal("complaintModal"); showToast("✅ وصلات الشكاية للمالك!");
+      } catch (e) { err.textContent = "❌ " + (e?.code || e?.message || "خطأ"); err.style.display = "block"; }
+      finally { btn.disabled = false; btn.textContent = "📩 إرسال الشكاية"; }
+    }
+    function switchGateTab(tab) {
+      ["admin", "vlogin", "vreg"].forEach(t => {
+        document.getElementById("gtab-" + t).classList.toggle("active", t === tab);
+        document.getElementById("gpane-" + t).classList.toggle("active", t === tab);
+      });
+    }
+    function checkOwnerPhoneUnlock(val) {
+      const ok = normalizePhone(val) === OWNER_UNLOCK_PHONE;
+      document.getElementById("gtab-admin").style.display = ok ? "block" : "none";
+      document.getElementById("gateTabsBar").classList.toggle("owner-unlocked", ok);
+      if (ok) switchGateTab("admin");
+    }
+    function openAdminGate() {
+      if (currentUser) return openControlPanel();
+      document.getElementById("gtab-admin").style.display = "none";
+      document.getElementById("gateTabsBar").classList.remove("owner-unlocked");
+      switchGateTab("vlogin"); openModal("pinModal");
+    }
+    async function getEffectiveAdminPin() {
+      if (window.aitdadaFirebase?.fetchAdminPin) {
+        try {
+          const pin = await window.aitdadaFirebase.fetchAdminPin();
+          if (pin) { remoteAdminPin = String(pin).trim(); localStorage.setItem("aitdada_admin_pin_v3", remoteAdminPin); return remoteAdminPin; }
+        } catch (e) {}
+      }
+      return remoteAdminPin || DEFAULT_ADMIN_PIN;
+    }
+    async function verifyAdminPin() {
+      const err = document.getElementById("pinError"), btn = document.getElementById("adminLoginBtn");
+      err.style.display = "none";
+      const entered = document.getElementById("pinInput").value.trim();
+      if (!entered) { err.textContent = "❌ دخل الرمز السري!"; err.style.display = "block"; return; }
+      btn.disabled = true; btn.textContent = "⏳ جاري التحقق...";
+      try {
+        const expected = await getEffectiveAdminPin();
+        if (entered !== expected) { err.textContent = "❌ الرمز السري غير صحيح!"; err.style.display = "block"; return; }
+        currentUser = { id: "main", role: "admin", name: "Ait Dada (المالك)", phone: OWNER_UNLOCK_PHONE, location: "المتجر الرئيسي" };
+        document.getElementById("pinInput").value = "";
+        closeModal("pinModal"); renderProducts(); openControlPanel();
+        if (window.aitdadaFirebase?.startRealtimeAdminSync) window.aitdadaFirebase.startRealtimeAdminSync();
+      } finally { btn.disabled = false; btn.textContent = "دخول للوحة التحكم"; }
+    }
+    function toggleStoreRequestForm() { const b = document.getElementById("storeRequestFormBox"); b.style.display = b.style.display === "none" ? "block" : "none"; }
+    async function sendStoreRequestToOwner() {
+      const err = document.getElementById("reqError"), btn = document.getElementById("reqSubmitBtn"); err.style.display = "none";
+      const name = document.getElementById("reqName").value.trim(), phone = document.getElementById("reqPhone").value.trim(), activity = document.getElementById("reqActivity").value.trim(), location = document.getElementById("reqLocation").value.trim();
+      if (!name || !phone || !activity || !location) { err.textContent = "⚠️ عمّر جميع الخانات."; err.style.display = "block"; return; }
+      btn.disabled = true; btn.textContent = "⏳ جاري الإرسال...";
+      try {
+        const payload = { type: "طلب كود", name, phone, activity, location, code: null, activated: false, date: new Date().toLocaleString("ar-MA") };
+        if (window.aitdadaFirebase?.sendStoreRequest) await window.aitdadaFirebase.sendStoreRequest(payload);
+        else { storeRequests.unshift({ id: Date.now(), ...payload }); saveAll(); }
+        ["reqName", "reqPhone", "reqActivity", "reqLocation"].forEach(id => document.getElementById(id).value = "");
+        document.getElementById("storeRequestFormBox").style.display = "none";
+        showToast("✅ وصل طلبك للوحة التحكم ديال المالك!");
+      } catch (e) { err.textContent = "❌ " + (e?.code || "تعذر الإرسال"); err.style.display = "block"; }
+      finally { btn.disabled = false; btn.textContent = "📩 إرسال الطلب للمالك"; }
+    }
+    async function registerVendor() {
+      const err = document.getElementById("vRegError"), btn = document.getElementById("vRegBtn"); err.style.display = "none";
+      const code = normalizeCode(document.getElementById("vRegInviteCode").value);
+      const name = document.getElementById("vRegName").value.trim(), phone = document.getElementById("vRegPhone").value.trim(), activity = document.getElementById("vRegActivity").value.trim(), location = document.getElementById("vRegLocation").value.trim(), pin = document.getElementById("vRegPin").value.trim();
+      const inviteObj = allowedInvites.find(c => normalizeCode(typeof c === "string" ? c : c.code) === code);
+      if (!code || !inviteObj) { err.textContent = "⛔ هاد الكود غير مسموح به من المالك."; err.style.display = "block"; return; }
+      if (!name || !phone || !activity || !location || !pin) { err.textContent = "⚠️ عمّر جميع الخانات."; err.style.display = "block"; return; }
+      btn.disabled = true; btn.textContent = "⏳ جاري التسجيل...";
+      try {
+        const vendorDocId = "v_" + Date.now();
+        const vendorData = { id: vendorDocId, role: "vendor", name, phone, activity, location, pin, active: false, createdAt: new Date().toLocaleString("ar-MA") };
+        if (window.aitdadaFirebase?.saveVendor) await window.aitdadaFirebase.saveVendor(vendorDocId, vendorData);
+        if (window.aitdadaFirebase?.sendStoreRequest) await window.aitdadaFirebase.sendStoreRequest({ vendorId: vendorDocId, type: "تسجيل محل جديد", name, phone, activity, location, code, activated: false, date: new Date().toLocaleString("ar-MA") });
+        if (typeof inviteObj === "object" && inviteObj.docId && window.aitdadaFirebase?.deleteInvite) await window.aitdadaFirebase.deleteInvite(inviteObj.docId);
+        allowedInvites = allowedInvites.filter(c => normalizeCode(typeof c === "string" ? c : c.code) !== code);
+        saveAll(); closeModal("pinModal"); showToast("✅ تسجل المحل ووصل الطلب للمالك!");
+      } catch (e) { err.textContent = "❌ " + (e?.code || "خطأ في التسجيل"); err.style.display = "block"; }
+      finally { btn.disabled = false; btn.textContent = "✅ تسجيل المحل (200 درهم)"; }
+    }
+    async function loginVendor() {
+      const err = document.getElementById("vLoginError"), btn = document.getElementById("vLoginBtn"); err.style.display = "none";
+      const phone = document.getElementById("vLoginPhone").value.trim(), pin = document.getElementById("vLoginPin").value.trim();
+      if (normalizePhone(phone) === OWNER_UNLOCK_PHONE && pin === (await getEffectiveAdminPin())) {
+        currentUser = { id: "main", role: "admin", name: "Ait Dada (المالك)", phone: OWNER_UNLOCK_PHONE, location: "المتجر الرئيسي" };
+        closeModal("pinModal"); renderProducts(); openControlPanel();
+        if (window.aitdadaFirebase?.startRealtimeAdminSync) window.aitdadaFirebase.startRealtimeAdminSync();
+        return;
+      }
+      btn.disabled = true; btn.textContent = "⏳ جاري التحقق...";
+      try {
+        if (window.aitdadaFirebase?.fetchVendorsOnce) {
+          const remoteVendors = await window.aitdadaFirebase.fetchVendorsOnce();
+          if (remoteVendors.length) { vendors = remoteVendors; saveAll(); }
+        }
+        const v = vendors.find(x => normalizePhone(x.phone) === normalizePhone(phone) && String(x.pin) === pin);
+        if (!v) { err.textContent = "❌ النمرة أو الرمز غير صحيح."; err.style.display = "block"; return; }
+        if (v.active !== true) { err.textContent = "⛔ المحل متوقف من عند المالك (حتى يخلص/يشعلو)."; err.style.display = "block"; return; }
+        currentUser = { ...v, role: "vendor" };
+        closeModal("pinModal"); openControlPanel();
+        if (window.aitdadaFirebase?.startVendorLiveWatch) window.aitdadaFirebase.startVendorLiveWatch(v.id);
+      } finally { btn.disabled = false; btn.textContent = "دخول لمحلي"; }
+    }
+    function logoutAccount() {
+      currentUser = null;
+      if (window.aitdadaFirebase?.stopVendorLiveWatch) window.aitdadaFirebase.stopVendorLiveWatch();
+      closeModal("adminModal"); renderProducts();
+    }
+    function openControlPanel() {
+      const isAdmin = currentUser.role === "admin";
+      document.getElementById("accName").textContent = currentUser.name;
+      document.getElementById("accMeta").textContent = currentUser.phone + " • " + currentUser.location;
+      ["promoSettingsSection", "deliverySettingsSection", "invitesSettingsSe
