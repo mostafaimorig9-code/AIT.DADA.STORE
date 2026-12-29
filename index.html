@@ -632,6 +632,7 @@
     }
     function normalizePhone(v) { return String(v || "").replace(/\D/g, ""); }
     function normalizeCode(v) { return String(v || "").trim().toUpperCase(); }
+    function escId(id) { return String(id ?? "").replace(/[^a-zA-Z0-9_-]/g, ""); }
 
     function getCustomerBalance(phone) {
       const p = normalizePhone(phone);
@@ -841,6 +842,13 @@
         return `<div class="card"><div class="card-img-wrap"><img src="${imgSrc}" alt="${p.name}"><span class="badge">${p.category}</span></div><div class="card-body"><div><div class="card-title">${p.name}</div><div class="card-price">${p.price} درهم</div>${promoNote}<span class="stock-pill ${avail ? 'stock-ok' : 'stock-out'}">${avail ? 'متوفر' : 'غير متوفر'}</span></div><div><button type="button" class="btn-add" ${avail ? '' : 'disabled'} onclick="addToCart('${String(p.id).replace(/'/g, "")}')">${avail ? '➕ أضف للسلة' : 'غير متوفر'}</button>${canManageProduct(p) ? `<button type="button" class="btn-edit-prod" onclick="openProductEditor('${String(p.id).replace(/'/g, "")}')">✏️ تعديل</button>` : ''}${currentUser?.role === "admin" ? `<button type="button" class="btn-promo-prod" onclick="quickPromoProduct('${String(p.id).replace(/'/g, "")}')">📢 إشهار هاد المنتوج</button>` : ''}</div></div></div>`;
       }).join("");
     }
+    function getEffectiveUnitPrice(item) {
+      const base = Number(item.price || 0);
+      const minQty = Number(item.promoMinQty || 0);
+      const promoPrice = Number(item.promoPrice || 0);
+      if (minQty > 0 && promoPrice > 0 && Number(item.qty || 1) >= minQty) return promoPrice;
+      return base;
+    }
     function addToCart(id) { const p = products.find(x => String(x.id) === String(id)); if (!p || p.inStock === false) return; const ex = cart.find(i => String(i.id) === String(id)); if (ex) ex.qty++; else cart.push({ ...p, qty: 1 }); updateCartUI(); showToast("✅ تزاد للسلة"); }
     function changeQty(id, d) { const it = cart.find(i => String(i.id) === String(id)); if (!it) return; it.qty += d; if (it.qty <= 0) cart = cart.filter(i => String(i.id) !== String(id)); updateCartUI(); }
     function updateCartUI() {
@@ -862,7 +870,7 @@
       if (!cart.length || !name) { err.textContent = "⚠️ عمّر الاسم وأضف منتوجات."; err.style.display = "block"; return; }
       const payMethod = document.getElementById("payMethod")?.value || "الدفع عند الاستلام";
       if (payMethod.includes("البطاقة") && !cardPaymentEnabled) { err.textContent = "⛔ الدفع بالبطاقة البنكية غير مفعّل حالياً."; err.style.display = "block"; return; }
-      const hasGas = cart.some(i => i.section === "gas"), gasDelivery = hasGas ? 10 : 0, subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0), total = subtotal + gasDelivery;
+      const hasGas = cart.some(i => i.section === "gas"), gasDelivery = hasGas ? 10 : 0, subtotal = cart.reduce((s, i) => s + getEffectiveUnitPrice(i) * i.qty, 0), total = subtotal + gasDelivery;
       const phoneForBalance = normalizePhone(sessionStorage.getItem("aitdada_rec_verified_phone") || localStorage.getItem("aitdada_last_rec_phone") || "");
       if (payMethod.includes("الرصيد")) {
         if (!phoneForBalance) { err.textContent = "⚠️ افتح قسم التعبئة وسجّل حسابك باش يتعرف الصولد ديالك."; err.style.display = "block"; return; }
