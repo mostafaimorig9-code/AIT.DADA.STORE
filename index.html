@@ -71,6 +71,7 @@
     .card-img-wrap { width: 100%; height: 140px; background: #f1f5f9; position: relative; }
     .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
     .badge { position: absolute; top: 8px; right: 8px; background: rgba(15,23,42,0.78); color: #fff; font-size: 0.7rem; padding: 3px 8px; border-radius: 8px; }
+    .promo-top-badge { position: absolute; top: 8px; left: 8px; background: #dc2626; color: #fff; font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.22); z-index: 2; }
     .stock-pill { display: inline-block; font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-top: 3px; }
     .stock-ok { background: #dcfce7; color: #166534; }
     .stock-out { background: #fee2e2; color: #b91c1c; }
@@ -586,10 +587,10 @@
         <div class="form-group"><label>العدد فالمخزون (الستوك):</label><input type="number" id="editStock" class="form-control" min="0" placeholder="مثلاً 10"></div>
         <div class="form-group"><label>تاريخ الصلاحية:</label><input type="date" id="editExpiryDate" class="form-control"></div>
       </div>
-      <div class="form-group"><label>ثمن الروميز (اختياري):</label>
+      <div class="form-group"><label>ثمن الروميز ابتداءً من 3 كميات (يظهر فوق التصويرة):</label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <input type="number" id="editPromoMinQty" class="form-control" placeholder="ابتداءً من كمية (مثلاً 3)">
-          <input type="number" id="editPromoPrice" class="form-control" placeholder="ثمن الوحدة بالروميز">
+          <input type="number" id="editPromoMinQty" class="form-control" min="1" placeholder="ابتداءً من كمية (مثلاً 3)">
+          <input type="number" id="editPromoPrice" class="form-control" step="0.01" placeholder="ثمن الوحدة بالروميز">
         </div>
       </div>
       <div class="form-group"><label>القسم:</label>
@@ -920,7 +921,11 @@
       document.getElementById("productsGrid").innerHTML = list.map(p => {
         const avail = p.inStock !== false && (p.stock === undefined || Number(p.stock) > 0);
         const imgSrc = p.section === "gas" ? GAS_ICON_FALLBACK : (p.img || LOGO_A_FALLBACK);
-        return `<div class="card"><div class="card-img-wrap"><img src="${imgSrc}" alt="${p.name}"><span class="badge">${p.category}</span></div><div class="card-body"><div><div class="card-title">${p.name}</div><div class="card-price">${p.price} درهم</div><span class="stock-pill ${avail ? 'stock-ok' : 'stock-out'}">${avail ? 'متوفر' : 'غير متوفر'}</span></div><div><button type="button" class="btn-add" ${avail ? '' : 'disabled'} onclick="addToCart('${String(p.id).replace(/'/g, "")}')">${avail ? '➕ أضف للسلة' : 'غير متوفر'}</button>${canManageProduct(p) ? `<button type="button" class="btn-edit-prod" onclick="openProductEditor('${String(p.id).replace(/'/g, "")}')">✏️ تعديل</button>` : ''}${currentUser?.role === "admin" ? `<button type="button" class="btn-promo-prod" onclick="quickPromoProduct('${String(p.id).replace(/'/g, "")}')">📢 إشهار هاد المنتوج</button>` : ''}</div></div></div>`;
+        const promoMin = Number(p.promoMinQty || 0), promoPr = Number(p.promoPrice || 0);
+        const promoTopBadge = (promoPr > 0)
+          ? `<span class="promo-top-badge">🏷️ روميز ${promoPr} درهم${promoMin > 0 ? ` (+${promoMin})` : ''}</span>`
+          : "";
+        return `<div class="card"><div class="card-img-wrap">${promoTopBadge}<img src="${imgSrc}" alt="${p.name}"><span class="badge">${p.category}</span></div><div class="card-body"><div><div class="card-title">${p.name}</div><div class="card-price">${p.price} درهم</div><span class="stock-pill ${avail ? 'stock-ok' : 'stock-out'}">${avail ? 'متوفر (' + (p.stock ?? 0) + ')' : 'غير متوفر'}</span></div><div><button type="button" class="btn-add" ${avail ? '' : 'disabled'} onclick="addToCart('${String(p.id).replace(/'/g, "")}')">${avail ? '➕ أضف للسلة' : 'غير متوفر'}</button>${canManageProduct(p) ? `<button type="button" class="btn-edit-prod" onclick="openProductEditor('${String(p.id).replace(/'/g, "")}')">✏️ تعديل</button>` : ''}${currentUser?.role === "admin" ? `<button type="button" class="btn-promo-prod" onclick="quickPromoProduct('${String(p.id).replace(/'/g, "")}')">📢 إشهار هاد المنتوج</button>` : ''}</div></div></div>`;
       }).join("");
     }
     function getEffectiveUnitPrice(item) { const base = Number(item.price || 0), minQty = Number(item.promoMinQty || 0), promoPrice = Number(item.promoPrice || 0); return (minQty > 0 && promoPrice > 0 && Number(item.qty || 1) >= minQty) ? promoPrice : base; }
@@ -1053,29 +1058,68 @@
     function openChangePinModal(mode = "admin") { changePinMode = mode; openModal("changePinModal"); }
     async function saveNewPin() { const newP = document.getElementById("newPinInput").value.trim(); if (!newP) return; if (changePinMode === "admin") { if (window.aitdadaFirebase?.saveAdminPin) await window.aitdadaFirebase.saveAdminPin(newP); remoteAdminPin = newP; saveAll(); } closeModal("changePinModal"); showToast("✅ تم تغيير كلمة السر!"); }
 
+    let scanAudioCtx = null, lastScannedCode = "", lastScannedAt = 0;
+    function playScanBeep() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!scanAudioCtx) scanAudioCtx = new Ctx();
+        if (scanAudioCtx.state === "suspended") scanAudioCtx.resume().catch(() => {});
+        const now = scanAudioCtx.currentTime;
+        [0, 0.14].forEach((offset) => {
+          const osc = scanAudioCtx.createOscillator(), gain = scanAudioCtx.createGain();
+          osc.type = "sine"; osc.frequency.setValueAtTime(1760, now + offset);
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + offset + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.10);
+          osc.connect(gain); gain.connect(scanAudioCtx.destination);
+          osc.start(now + offset); osc.stop(now + offset + 0.11);
+        });
+      } catch (e) {}
+    }
     async function startBarcodeScanner(targetId = "searchInput") {
       barcodeTargetInputId = targetId || "searchInput";
+      lastScannedCode = ""; lastScannedAt = 0;
       openModal("scannerModal");
-      if (typeof Html5Qrcode === "undefined") { document.getElementById("scannerStatus").textContent = "⚠️ مكتبة الكاميرا ما تحملاتش."; return; }
+      const statusEl = document.getElementById("scannerStatus");
+      if (typeof Html5Qrcode === "undefined") { if (statusEl) statusEl.textContent = "⚠️ مكتبة الكاميرا ما تحملاتش."; return; }
       if (html5QrCode && isScannerRunning) { try { await html5QrCode.stop(); } catch (e) {} isScannerRunning = false; }
+      try { html5QrCode?.clear?.(); } catch (e) {}
       html5QrCode = new Html5Qrcode("barcodeReader");
+      const onScanSuccess = (txt) => {
+        const code = String(txt || "").trim();
+        if (!code) return;
+        const nowMs = Date.now();
+        if (code === lastScannedCode && nowMs - lastScannedAt < 1600) return;
+        lastScannedCode = code; lastScannedAt = nowMs;
+        playScanBeep();
+        const target = document.getElementById(barcodeTargetInputId);
+        if (target) target.value = code;
+        if (barcodeTargetInputId === "editBarcode") {
+          stopBarcodeScanner();
+          showToast("✅ تم التقاط الكود بار: " + code);
+          return;
+        }
+        const matched = products.find(p => String(p.barcode || "").trim() === code || String(p.id || "").trim() === code);
+        if (matched) { addToCart(matched.id); if (statusEl) statusEl.textContent = `✅ تمت إضافة: ${matched.name} — استمر بالمسح`; }
+        else { renderProducts(); if (statusEl) statusEl.textContent = `⚠️ كود غير مسجل: ${code}`; }
+      };
+      const cfg = { fps: 15, qrbox: { width: 260, height: 140 } };
       try {
-        await html5QrCode.start(
-          { facingMode: "environment" },
-          { fps: 12, qrbox: { width: 240, height: 120 } },
-          (txt) => {
-            const target = document.getElementById(barcodeTargetInputId);
-            if (target) target.value = String(txt || "").trim();
-            stopBarcodeScanner();
-            if (barcodeTargetInputId === "searchInput") renderProducts();
-            else showToast("✅ تـقرا الكود بار: " + txt);
-          },
-          () => {}
-        );
+        await html5QrCode.start({ facingMode: "environment" }, cfg, onScanSuccess, () => {});
         isScannerRunning = true;
-        document.getElementById("scannerStatus").textContent = "✅ وجّه الكاميرا للكود بار...";
+        if (statusEl) statusEl.textContent = "✅ وجّه الكاميرا للكود بار...";
       } catch (e) {
-        document.getElementById("scannerStatus").textContent = "⚠️ تعذر فتح الكاميرا.";
+        try {
+          const cams = await Html5Qrcode.getCameras();
+          const backCam = cams.find(c => /back|rear|environment/i.test(c.label)) || cams[cams.length - 1];
+          if (!backCam) throw e;
+          await html5QrCode.start(backCam.id, cfg, onScanSuccess, () => {});
+          isScannerRunning = true;
+          if (statusEl) statusEl.textContent = "✅ وجّه الكاميرا للكود بار...";
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "⚠️ تعذر فتح الكاميرا: اسمح بالصلاحية من المتصفح.";
+        }
       }
     }
     async function stopBarcodeScanner() { closeModal("scannerModal"); if (html5QrCode && isScannerRunning) { try { await html5QrCode.stop(); } catch (e) {} isScannerRunning = false; } }
@@ -1186,7 +1230,23 @@
       sendComplaint: (message, extra = {}) => addDoc(collection(db, "complaints"), { message, type: extra.type || "شكاية", name: extra.name || "", phone: extra.phone || "", date: new Date().toLocaleString("ar-MA"), createdAt: serverTimestamp() }),
       deleteComplaint: (id) => deleteDoc(doc(db, "complaints", id)),
       saveSettings: (data) => setDoc(doc(db, "store", "settings"), data, { merge: true }),
-      sendOrder: (items, total, phone = "") => addDoc(collection(db, "orders"), { items, total, phone, createdAt: serverTimestamp() }),
+      sendOrder: async (items, total, phone = "") => {
+        for (const item of (items || [])) {
+          const id = String(item.id || "");
+          if (!id) continue;
+          const pRef = doc(db, "products", id);
+          try {
+            const pSnap = await getDoc(pRef);
+            if (pSnap.exists()) {
+              const cur = Number(pSnap.data().stock ?? 0);
+              const qty = Number(item.qty || 1);
+              const nextStock = Math.max(0, cur - qty);
+              await setDoc(pRef, { stock: nextStock, inStock: nextStock > 0, isAvailable: nextStock > 0, updatedAt: serverTimestamp() }, { merge: true });
+            }
+          } catch (e) {}
+        }
+        return addDoc(collection(db, "orders"), { items, total, phone, createdAt: serverTimestamp() });
+      },
       addInvite: async (code) => (await addDoc(collection(db, "invites"), { code, createdAt: serverTimestamp() })).id,
       deleteInvite: (docId) => deleteDoc(doc(db, "invites", docId)),
       saveVendor: (id, data) => setDoc(doc(db, "vendors", id), data, { merge: true }),
