@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لاكيس Ait Dada</title>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a;padding:14px}
+    .box{max-width:720px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px}
+    .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+    input,button{padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:15px}
+    input{flex:1;min-width:180px}
+    button{background:#0f766e;color:#fff;border:none;font-weight:700;cursor:pointer}
+    button.sec{background:#0f172a}
+    .item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9}
+    #reader{margin:10px 0;display:none}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h3>🧾 لاكيس المخزون — Ait Dada</h3>
+    <div class="row">
+      <input id="scanInput" placeholder="سكاني أو اكتب الباركود / اسم المنتوج" />
+      <button type="button" class="sec" onclick="toggleCam()">📷 كاميرا</button>
+      <button type="button" onclick="addByCode()">➕ إضافة</button>
+    </div>
+    <div id="reader"></div>
+    <div id="ticket"></div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" style="flex:1" onclick="checkoutAndDeduct()">✅ تأكيد البيع وخصم المخزون</button>
+    </div>
+    <div id="status" style="font-weight:700;color:#0f766e"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, collection, doc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const app = initializeApp({
+      apiKey: "AIzaSyCT6KrOy_rnXHwygstwPF7xtG3CNeAbjnQ",
+      authDomain: "ait-dada-store.firebaseapp.com",
+      projectId: "ait-dada-store",
+      storageBucket: "ait-dada-store.firebasestorage.app",
+      messagingSenderId: "138225887236",
+      appId: "1:138225887236:web:570e3cb86bd430219cad51",
+      measurementId: "G-D9DXG5V2CW"
+    });
+    const db = getFirestore(app);
+
+    let catalog = [];
+    let ticket = [];
+    let scanner = null;
+    let camOn = false;
+
+    onSnapshot(collection(db, "products"), (snap) => {
+      catalog = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    });
+
+    function renderTicket() {
+      const el = document.getElementById("ticket");
+      if (!ticket.length) { el.innerHTML = "<p style='color:#64748b'>مازال ما تسكانا حتى منتوج.</p>"; return; }
+      el.innerHTML = ticket.map((it, idx) => `
+        <div class="item">
+          <div><strong>${it.name}</strong> <small>(متوفر: ${it.stock})</small></div>
+          <div>${it.price} درهم × ${it.qty} <button type="button" onclick="removeLine(${idx})" style="background:#dc2626;padding:4px 8px">✕</button></div>
+        </div>
+      `).join("");
+    }
+
+    window.removeLine = (idx) => { ticket.splice(idx, 1); renderTicket(); };
+
+    window.addByCode = (codeOverride) => {
+      const q = String(codeOverride ?? document.getElementById("scanInput").value).trim().toLowerCase();
+      if (!q) return;
+      const prod = catalog.find(p => String(p.barcode || "").toLowerCase() === q || String(p.id).toLowerCase() === q || String(p.name || "").toLowerCase().includes(q));
+      if (!prod) { document.getElementById("status").textContent = "❌ المنتوج غير موجود في المخزن."; return; }
+      const stock = Number(prod.stock ?? 0);
+      const found = ticket.find(t => t.id === prod.id);
+      const nextQty = (found ? found.qty : 0) + 1;
+      if (stock < nextQty) { document.getElementById("status").textContent = "⛔ الكمية المطلوبة أكبر من المخزون."; return; }
+      if (found) found.qty = nextQty;
+      else ticket.push({ id: prod.id, name: prod.name, price: Number(prod.price || 0), stock, qty: 1 });
+      document.getElementById("scanInput").value = "";
+      document.getElementById("status").textContent = `✅ تمت إضافة ${prod.name}`;
+      renderTicket();
+    };
+
+    window.toggleCam = async () => {
+      const box = document.getElementById("reader");
+      if (!camOn) {
+        box.style.display = "block";
+        scanner = new Html5Qrcode("reader");
+        await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 140 } }, (txt) => addByCode(txt));
+        camOn = true;
+      } else {
+        await scanner.stop();
+        box.style.display = "none";
+        camOn = false;
+      }
+    };
+
+    window.checkoutAndDeduct = async () => {
+      if (!ticket.length) return;
+      const status = document.getElementById("status");
+      status.textContent = "⏳ جاري خصم المخزون...";
+      try {
+        await runTransaction(db, async (tx) => {
+          const refs = ticket.map(t => ({ t, ref: doc(db, "products", String(t.id)) }));
+          const snaps = await Promise.all(refs.map(r => tx.get(r.ref)));
+          snaps.forEach((s, i) => {
+            if (!s.exists()) throw new Error("منتوج مفقود");
+            const cur = Number(s.data().stock ?? 0);
+            const qty = Number(refs[i].t.qty || 1);
+            if (cur < qty) throw new Error(`المخزون غير كافٍ لـ ${s.data().name}`);
+          });
+          snaps.forEach((s, i) => {
+            const nextStock = Number(s.data().stock ?? 0) - Number(refs[i].t.qty || 1);
+            tx.update(refs[i].ref, { stock: nextStock, inStock: nextStock > 0, updatedAt: serverTimestamp() });
+          });
+        });
+        ticket = [];
+        renderTicket();
+        status.textContent = "✅ تم البيع ونقص المخزون في الموقع والتليفونات.";
+      } catch (e) {
+        status.textContent = "❌ " + (e.message || "تعذر الخصم");
+      }
+    };
+
+    renderTicket();
+  </script>
+</body>
+</html>
