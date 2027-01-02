@@ -731,6 +731,14 @@
           <span>مجموع الفاتورة:</span>
           <span id="posTicketTotal">0 درهم</span>
         </div>
+        <div style="background:#f0f9ff;border:1.5px solid #7dd3fc;border-radius:12px;padding:10px;margin-bottom:10px;">
+          <div style="font-weight:800;font-size:0.84rem;color:#0369a1;margin-bottom:6px;">📶 ربط البلوتوث / الويفي (سلكي أو لاسلكي):</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn-sm" style="background:#0284c7;color:#fff;" onclick="connectPosBluetoothDevice()">🔵 بحث وربط بلوتوث</button>
+            <button type="button" class="btn-sm" style="background:#0f766e;color:#fff;" onclick="testPosWifiPrinter()">📡 فحص طابعة ويفي</button>
+            <span id="posDeviceConnStatus" style="font-size:0.78rem;font-weight:700;color:#334155;">غير متصل</span>
+          </div>
+        </div>
         <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
           <button type="button" class="btn-whatsapp" onclick="checkoutPosAndPrintInvoice()">✅ إخراج فاتورة مباشرة وخصم المخزون</button>
           <button type="button" class="btn-sm" style="background:#0284c7;color:#fff;padding:12px 14px;border-radius:12px;font-size:0.9rem;" onclick="checkoutPosAndPrintInvoice(true)" title="إخراج وطباعة بالبلوتوث">🔵 طباعة</button>
@@ -2094,27 +2102,24 @@
       } catch (e) {}
     }
 
-    let posLastScanTime = 0;
     function handleSingleScan(decodedText) {
       const code = String(decodedText || "").trim();
       const now = Date.now();
       if (!code || scannerBusy) return;
-      if (now - posLastScanTime < 1800) return;
       if (code === lastScannedCode && now < scanLockUntil) return;
       scannerBusy = true;
-      posLastScanTime = now;
       lastScannedCode = code;
-      scanLockUntil = now + 3500;
+      scanLockUntil = now + 2500;
       playScanBeep();
       if (navigator.vibrate) navigator.vibrate(80);
       if (typeof addPosItemByCode === "function") addPosItemByCode(code);
       if (posScannerActive && posScanner) {
-        posScannerActive = false;
+        posScanner.stop().catch(() => {});
         const box = document.getElementById("posReader");
         if (box) box.style.display = "none";
-        posScanner.stop().catch(() => {});
+        posScannerActive = false;
       }
-      setTimeout(() => { scannerBusy = false; }, 1200);
+      setTimeout(() => { scannerBusy = false; }, 400);
     }
 
     async function showDevicePushNotification(title, body, imageUrl) {
@@ -2206,10 +2211,14 @@
       syncEditorSectionOptions();
       renderManualSectionsAdmin();
       if (nameEl) nameEl.value = "";
-      if (window.aitdadaFirebase?.saveSettings) {
-        await window.aitdadaFirebase.saveSettings({ manualSections }).catch(() => {});
+      let synced = false;
+      if (window.aitdadaFirebase?.saveSectionDoc) {
+        try { await window.aitdadaFirebase.saveSectionDoc(key, item); synced = true; } catch (e) {}
       }
-      showToast("✅ تزاد القسم عند الزبناء: " + label);
+      if (window.aitdadaFirebase?.saveSettings) {
+        try { await window.aitdadaFirebase.saveSettings({ manualSections }); synced = true; } catch (e) {}
+      }
+      showToast(synced ? ("✅ تزاد القسم عند الزبناء: " + label) : "⚠️ تحفظ محلياً فقط، راجع صلاحيات Firestore.");
     }
 
     async function removeManualSection(idx) {
@@ -2224,6 +2233,9 @@
       renderManualSectionsAdmin();
       renderCategories();
       renderProducts();
+      if (window.aitdadaFirebase?.deleteSectionDoc) {
+        await window.aitdadaFirebase.deleteSectionDoc(sec.key).catch(() => {});
+      }
       if (window.aitdadaFirebase?.saveSettings) {
         await window.aitdadaFirebase.saveSettings({ manualSections }).catch(() => {});
       }
@@ -2269,18 +2281,9 @@
       }
     }
 
-    let lastAddedPosKey = "";
-    let lastAddedPosAt = 0;
     function addPosItemByCode(codeOverride) {
-      const isFromScan = codeOverride !== undefined;
       const raw = String(codeOverride ?? document.getElementById("posBarcodeInput")?.value ?? "").trim().toLowerCase();
       if (!raw) return;
-      if (isFromScan) {
-        const now = Date.now();
-        if (raw === lastAddedPosKey && now - lastAddedPosAt < 2500) return;
-        lastAddedPosKey = raw;
-        lastAddedPosAt = now;
-      }
       const prod = products.find(p =>
         String(p.barcode || "").toLowerCase() === raw ||
         String(p.id).toLowerCase() === raw ||
@@ -2308,7 +2311,7 @@
       totalEl.textContent = total + " درهم";
       listEl.innerHTML = posTicket.length
         ? posTicket.map((it, idx) => `<div class="cart-item"><span>${it.name} (${it.price}×${it.qty})</span><button type="button" class="btn-del-prod" onclick="posTicket.splice(${idx},1);renderPosTicket();">✕</button></div>`).join("")
-        : "<p style='color:#64748b;font-size:0.84rem;'>فقط المنتوجات اللي كاتسكانّيها كاتبان هنا.</p>";
+        : "<p style='color:#64748b;font-size:0.84rem;'>مازال ما تسكانا حتى منتوج.</p>";
     }
 
     async function startPosBarcodeScanner() {
@@ -2537,6 +2540,19 @@
     }
 
     let unsubscribeProducts = null;
+    let unsubscribeSections = null;
+    function startRealtimeSectionsSync() {
+      if (unsubscribeSections) return;
+      unsubscribeSections = onSnapshot(collection(db, "sections"), (snap) => {
+        if (!snap.empty) {
+          manualSections = snap.docs.map(d => ({ key: d.id, ...d.data() }));
+          localStorage.setItem("aitdada_manual_sections_v1", JSON.stringify(manualSections));
+          if (typeof renderManualSectionsNav === "function") renderManualSectionsNav();
+          if (typeof syncEditorSectionOptions === "function") syncEditorSectionOptions();
+          if (typeof renderManualSectionsAdmin === "function" && currentUser?.role === "admin") renderManualSectionsAdmin();
+        }
+      }, () => {});
+    }
     function startRealtimeProductsSync() {
       if (unsubscribeProducts) return;
       unsubscribeProducts = onSnapshot(collection(db, "products"), (snap) => {
@@ -2551,6 +2567,8 @@
     window.aitdadaFirebase = {
       app, auth, db,
       saveProductDoc: (id, data) => setDoc(doc(db, "products", String(id)), { ...data, updatedAt: serverTimestamp() }, { merge: true }),
+      saveSectionDoc: (key, data) => setDoc(doc(db, "sections", String(key)), { ...data, updatedAt: serverTimestamp() }, { merge: true }),
+      deleteSectionDoc: (key) => deleteDoc(doc(db, "sections", String(key))),
       saveSaleDoc: (id, data) => setDoc(doc(db, "salesLog", String(id)), { ...data, createdAt: serverTimestamp() }, { merge: true }),
       deleteSaleDoc: (id) => deleteDoc(doc(db, "salesLog", String(id))),
       deleteProductDoc: (id) => deleteDoc(doc(db, "products", String(id))),
@@ -2589,7 +2607,7 @@
         if (typeof renderSalesDashboard === "function" && currentUser?.role === "admin") renderSalesDashboard();
       }
     }, () => {});
-    startRealtimeProductsSync(); startRealtimeSettingsSync(); startRealtimeInvitesSync(); startRealtimeBalancesSync(); startRealtimeAdminSync();
+    startRealtimeProductsSync(); startRealtimeSectionsSync(); startRealtimeSettingsSync(); startRealtimeInvitesSync(); startRealtimeBalancesSync(); startRealtimeAdminSync();
     if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
   </script>
 </body>
