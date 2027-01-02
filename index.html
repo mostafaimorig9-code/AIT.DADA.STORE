@@ -545,6 +545,7 @@
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="expiry" onclick="switchAdminTab('expiry')"><span class="ico">⏳</span>منتهي الصلاحية <small id="expiryTabBadge" style="color:#dc2626;"></small></button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="outofstock" onclick="switchAdminTab('outofstock')"><span class="ico">📭</span>تسالا الستوك <small id="outOfStockTabBadge" style="color:#dc2626;"></small></button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="pos" onclick="switchAdminTab('pos')"><span class="ico">🧾</span>نقطة البيع</button>
+        <button type="button" class="admin-nav-btn owner-only-tab" data-atab="sales" onclick="switchAdminTab('sales');renderSalesDashboard();"><span class="ico">📊</span>المبيعات والأرباح</button>
       </div>
 
       <!-- 1. قسم المنتوجات -->
@@ -717,6 +718,34 @@
         </div>
         <button type="button" class="btn-whatsapp" onclick="checkoutPosAndPrintInvoice()">✅ إخراج فاتورة وخصم المخزون</button>
       </div>
+
+      <!-- 11. سجل المبيعات والأرباح (اليوم / السيمانة / الشهر / العام) -->
+      <div id="atab-sales" class="admin-tab-pane">
+        <h4 style="margin-bottom:8px;">📊 سجل المبيعات والأرباح (محفوظ حتى تمسحه يدوياً):</h4>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" id="sf-day" class="btn-sm" style="background:#0f766e;color:#fff;flex:1;" onclick="setSalesFilter('day')">اليوم</button>
+          <button type="button" id="sf-week" class="btn-sm" style="background:#e2e8f0;color:#0f172a;flex:1;" onclick="setSalesFilter('week')">السيمانة</button>
+          <button type="button" id="sf-month" class="btn-sm" style="background:#e2e8f0;color:#0f172a;flex:1;" onclick="setSalesFilter('month')">الشهر</button>
+          <button type="button" id="sf-year" class="btn-sm" style="background:#e2e8f0;color:#0f172a;flex:1;" onclick="setSalesFilter('year')">العام</button>
+          <button type="button" id="sf-all" class="btn-sm" style="background:#e2e8f0;color:#0f172a;flex:1;" onclick="setSalesFilter('all')">الكل</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <div style="background:#f0fdf4;border:1.5px solid #22c55e;border-radius:12px;padding:10px;text-align:center;">
+            <div style="font-size:0.78rem;color:#166534;font-weight:700;">مجموع المبيعات</div>
+            <div id="salesTotalRevenue" style="font-size:1.15rem;font-weight:800;color:#15803d;">0 درهم</div>
+          </div>
+          <div style="background:#eff6ff;border:1.5px solid #3b82f6;border-radius:12px;padding:10px;text-align:center;">
+            <div style="font-size:0.78rem;color:#1e40af;font-weight:700;">هامش الربح</div>
+            <div id="salesTotalProfit" style="font-size:1.15rem;font-weight:800;color:#1d4ed8;">0 درهم</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" class="btn-whatsapp" style="flex:1;background:#0f766e;" onclick="printSalesSummaryInvoice()">🧾 إخراج فاتورة / تقرير الفترة</button>
+          <button type="button" class="btn-sm" style="background:#fee2e2;color:#b91c1c;padding:10px 12px;" onclick="clearSalesLogManual()">🗑️ مسح يدوي</button>
+        </div>
+        <div id="salesCountMeta" style="font-size:0.78rem;color:#475569;font-weight:700;margin-bottom:6px;"></div>
+        <div id="salesLogList"></div>
+      </div>
     </div>
   </div>
 
@@ -737,7 +766,17 @@
       <div class="modal-header"><h3>📦 منتوج</h3><button type="button" class="close-btn" onclick="closeModal('editorModal')">✕</button></div>
       <input type="hidden" id="editId">
       <div class="form-group"><label>الاسم:</label><input type="text" id="editName" class="form-control"></div>
-      <div class="form-group"><label>الثمن:</label><input type="number" id="editPrice" class="form-control"></div>
+      <div class="form-group">
+        <label>كود بار (Barcode):</label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="editBarcode" class="form-control" placeholder="سكاني الكود بار أو اكتبو">
+          <button type="button" class="btn-sm" style="background:#0f172a;color:#fff;padding:0 12px;" onclick="scanEditorBarcode()">📷 سكان</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="form-group"><label>ثمن الشراء (لحساب الربح):</label><input type="number" id="editCostPrice" class="form-control" step="0.01" placeholder="مثلاً 15"></div>
+        <div class="form-group"><label>ثمن البيع:</label><input type="number" id="editPrice" class="form-control" step="0.01" placeholder="مثلاً 20"></div>
+      </div>
       <div class="form-group"><label>ثمن الروميز (اختياري):</label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <input type="number" id="editPromoMinQty" class="form-control" placeholder="ابتداءً من كمية (مثلاً 3)">
@@ -1376,6 +1415,7 @@
       });
       saveAll();
       renderProducts();
+      recordSaleEntry(cart, "سلة الزبناء", name);
       if (window.aitdadaFirebase?.sendOrder) window.aitdadaFirebase.sendOrder(cart, total, phoneForBalance).catch(() => {});
       window.open(`https://wa.me/${WHATSAPP_STORE}?text=${encodeURIComponent(msg)}`, "_blank");
       cart = []; customerGPS = null; document.getElementById("custName").value = ""; const st = document.getElementById("gpsStatusText"); if (st) st.textContent = "⚠️ المرجو تفعيل GPS باش نعرفو فين كاين بالضبط.";
@@ -1424,7 +1464,7 @@
           }).join("")
         : "<p style='color:#64748b;font-size:0.84rem;'>مازال ما اختاريتي حتى منتوج.</p>";
     }
-    function sendQuickToWhatsApp() { const err = document.getElementById("quickOrderError"); err.style.display = "none"; const name = document.getElementById("quickName").value.trim(); if (!quickCart.length || !name) { err.textContent = "⚠️ اختر منتوجات واكتب الاسم."; err.style.display = "block"; return; } const sub = quickCart.reduce((s, i) => s + i.price * i.qty, 0); if (window.aitdadaFirebase?.sendOrder) window.aitdadaFirebase.sendOrder(quickCart, sub + 10, "").catch(() => {}); const quickDetails = quickCart.map((i, idx) => {
+    function sendQuickToWhatsApp() { const err = document.getElementById("quickOrderError"); err.style.display = "none"; const name = document.getElementById("quickName").value.trim(); if (!quickCart.length || !name) { err.textContent = "⚠️ اختر منتوجات واكتب الاسم."; err.style.display = "block"; return; } const sub = quickCart.reduce((s, i) => s + i.price * i.qty, 0); recordSaleEntry(quickCart, "طلب سريع", name); if (window.aitdadaFirebase?.sendOrder) window.aitdadaFirebase.sendOrder(quickCart, sub + 10, "").catch(() => {}); const quickDetails = quickCart.map((i, idx) => {
         const unit = getEffectiveUnitPrice(i);
         return `${idx + 1}. ${i.name} | الكمية: ${i.qty} | الثمن: ${unit} درهم`;
       }).join("\n");
@@ -1635,7 +1675,9 @@
         if (!p || !canManageProduct(p)) return;
         document.getElementById("editId").value = p.id;
         document.getElementById("editName").value = p.name;
+        const bcEl = document.getElementById("editBarcode"); if (bcEl) bcEl.value = p.barcode || "";
         document.getElementById("editPrice").value = p.price;
+        const cpEl = document.getElementById("editCostPrice"); if (cpEl) cpEl.value = (p.costPrice !== undefined && p.costPrice !== null && p.costPrice !== "") ? p.costPrice : "";
         document.getElementById("editPromoMinQty").value = p.promoMinQty || "";
         document.getElementById("editPromoPrice").value = p.promoPrice || "";
         document.getElementById("editSection").value = p.section || "store";
@@ -1645,7 +1687,7 @@
         const exEl = document.getElementById("editExpiryDate"); if (exEl) exEl.value = p.expiryDate || "";
         document.getElementById("editInStock").checked = p.inStock !== false;
       } else {
-        ["editId", "editName", "editPrice", "editPromoMinQty", "editPromoPrice", "editImageUrl", "editStock", "editExpiryDate"].forEach(k => {
+        ["editId", "editName", "editBarcode", "editCostPrice", "editPrice", "editPromoMinQty", "editPromoPrice", "editImageUrl", "editStock", "editExpiryDate"].forEach(k => {
           const el = document.getElementById(k);
           if (el) el.value = "";
         });
@@ -1674,7 +1716,7 @@
       const promoMinQty = parseInt(document.getElementById("editPromoMinQty").value, 10) || 0;
       const promoPrice = parseFloat(document.getElementById("editPromoPrice").value) || 0;
       const data = {
-        name, price, promoMinQty, promoPrice,
+        name, barcode: (document.getElementById("editBarcode")?.value || "").trim(), costPrice: parseFloat(document.getElementById("editCostPrice")?.value || "0") || 0, price, promoMinQty, promoPrice,
         section: document.getElementById("editSection").value,
         category: document.getElementById("editCategory").value,
         img: document.getElementById("editImageUrl").value.trim(),
@@ -1702,9 +1744,296 @@
     }
     function openChangePinModal(mode = "admin") { changePinMode = mode; document.getElementById("changePinError").style.display = "none"; ["oldPinInput", "newPinInput", "confirmPinInput"].forEach(id => document.getElementById(id).value = ""); document.getElementById("changePinPhoneGroup").style.display = mode === "vendor" ? "block" : "none"; openModal("changePinModal"); }
     async function saveNewPin() { const err = document.getElementById("changePinError"), btn = document.getElementById("savePinBtn"); err.style.display = "none"; const oldP = document.getElementById("oldPinInput").value.trim(), newP = document.getElementById("newPinInput").value.trim(), confP = document.getElementById("confirmPinInput").value.trim(); if (!oldP || !newP || newP !== confP) { err.textContent = "⚠️ تأكد من الرموز."; err.style.display = "block"; return; } btn.disabled = true; btn.textContent = "⏳ جاري الحفظ..."; try { if (changePinMode === "admin") { if (oldP !== (await getEffectiveAdminPin())) { err.textContent = "❌ الرمز الحالي خاطئ."; err.style.display = "block"; return; } if (window.aitdadaFirebase?.saveAdminPin) await window.aitdadaFirebase.saveAdminPin(newP); remoteAdminPin = newP; saveAll(); } else { const ph = document.getElementById("changePinPhoneInput").value.trim(); const v = vendors.find(x => normalizePhone(x.phone) === normalizePhone(ph) && String(x.pin) === oldP); if (!v) { err.textContent = "❌ معلومات المحل خاطئة."; err.style.display = "block"; return; } v.pin = newP; if (window.aitdadaFirebase?.saveVendor) await window.aitdadaFirebase.saveVendor(String(v.id), { pin: newP }).catch(() => {}); saveAll(); } closeModal("changePinModal"); showToast("✅ تم تغيير كلمة السر في جميع الهواتف!"); } catch (e) { err.textContent = "❌ تعذر الحفظ."; err.style.display = "block"; } finally { btn.disabled = false; btn.textContent = "💾 حفظ"; } }
-    async function startBarcodeScanner() { openModal("scannerModal"); if (typeof Html5Qrcode === "undefined") return; html5QrCode = new Html5Qrcode("barcodeReader"); try { await html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 120 } }, txt => { document.getElementById("searchInput").value = txt; stopBarcodeScanner(); renderProducts(); }, () => {}); isScannerRunning = true; document.getElementById("scannerStatus").textContent = "✅ الكاميرا شغالة"; } catch (e) { document.getElementById("scannerStatus").textContent = "⚠️ تعذر فتح الكاميرا."; } }
+    async function startBarcodeScanner() {
+      openModal("scannerModal");
+      if (typeof Html5Qrcode === "undefined") return;
+      if (html5QrCode && isScannerRunning) {
+        try { await html5QrCode.stop(); } catch (e) {}
+        isScannerRunning = false;
+      }
+      html5QrCode = new Html5Qrcode("barcodeReader");
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 120 } },
+          async txt => {
+            const code = String(txt || "").trim();
+            if (!code) return;
+            document.getElementById("searchInput").value = code;
+            if (typeof playScanBeep === "function") playScanBeep();
+            if (navigator.vibrate) navigator.vibrate(80);
+            await stopBarcodeScanner();
+            renderProducts();
+            const found = products.find(p => isVisibleProduct(p) && String(p.barcode || "").trim().toLowerCase() === code.toLowerCase());
+            if (found) {
+              showToast(`✅ ${found.name} — ${found.price} درهم`);
+              const grid = document.getElementById("productsGrid");
+              if (grid) grid.scrollIntoView({ behavior: "smooth", block: "center" });
+            } else {
+              showToast("⚠️ لم يتم العثور على منتوج بهذا الكود بار.");
+            }
+          },
+          () => {}
+        );
+        isScannerRunning = true;
+        document.getElementById("scannerStatus").textContent = "✅ الكاميرا شغالة — وجّهها على كود بار المنتوج";
+      } catch (e) {
+        document.getElementById("scannerStatus").textContent = "⚠️ تعذر فتح الكاميرا.";
+      }
+    }
     async function stopBarcodeScanner() { closeModal("scannerModal"); if (html5QrCode && isScannerRunning) { try { await html5QrCode.stop(); } catch (e) {} isScannerRunning = false; } }
 
+
+
+
+    async function scanEditorBarcode() {
+      if (typeof Html5Qrcode === "undefined") { showToast("⚠️ ماسح الكاميرا غير متوفر."); return; }
+      openModal("scannerModal");
+      const statusEl = document.getElementById("scannerStatus");
+      if (statusEl) statusEl.textContent = "📷 جاري فتح الكاميرا لمسح الكود بار...";
+      if (html5QrCode && isScannerRunning) {
+        try { await html5QrCode.stop(); } catch (e) {}
+        isScannerRunning = false;
+      }
+      html5QrCode = new Html5Qrcode("barcodeReader");
+      const onScanOk = async (txt) => {
+        const code = String(txt || "").trim();
+        if (!code) return;
+        const bcEl = document.getElementById("editBarcode");
+        if (bcEl) bcEl.value = code;
+        const existing = products.find(p => String(p.barcode || "").trim() === code);
+        const nameEl = document.getElementById("editName");
+        if (existing && nameEl && !nameEl.value.trim()) nameEl.value = existing.name || "";
+        if (typeof playScanBeep === "function") playScanBeep();
+        if (navigator.vibrate) navigator.vibrate(80);
+        await stopBarcodeScanner();
+        showToast("✅ تم التقاط كود بار: " + code);
+      };
+      const scanCfg = { fps: 12, qrbox: { width: 240, height: 130 } };
+      try {
+        await html5QrCode.start({ facingMode: "environment" }, scanCfg, onScanOk, () => {});
+        isScannerRunning = true;
+        if (statusEl) statusEl.textContent = "✅ الكاميرا شغالة — وجّهها على الكود بار";
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "⚠️ تعذر فتح الكاميرا — تأكد من إذن الكاميرا في المتصفح.";
+      }
+    }
+
+    let salesLog = JSON.parse(localStorage.getItem("aitdada_sales_log_v1") || "[]");
+    let currentSalesFilter = "day";
+
+    function recordSaleEntry(items, sourceLabel, customerName) {
+      if (!Array.isArray(items) || !items.length) return;
+      const now = new Date();
+      let total = 0;
+      let costTotal = 0;
+      const detailedItems = items.map(it => {
+        const prod = products.find(p => String(p.id) === String(it.id)) || {};
+        const qty = Number(it.qty || 1);
+        const unitPrice = Number(it.price || prod.price || 0);
+        const unitCost = Number(it.costPrice ?? prod.costPrice ?? 0);
+        total += unitPrice * qty;
+        costTotal += unitCost * qty;
+        return { id: it.id, name: it.name || prod.name || "منتوج", qty, price: unitPrice, costPrice: unitCost };
+      });
+      const profit = Math.round((total - costTotal) * 100) / 100;
+      const entry = {
+        id: "S-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+        ts: now.getTime(),
+        dateKey: now.toISOString().slice(0, 10),
+        monthKey: now.toISOString().slice(0, 7),
+        yearKey: String(now.getFullYear()),
+        dateStr: now.toLocaleString("ar-MA"),
+        source: sourceLabel || "بيع",
+        customer: customerName || "زبون",
+        items: detailedItems,
+        total: Math.round(total * 100) / 100,
+        costTotal: Math.round(costTotal * 100) / 100,
+        profit
+      };
+      salesLog.unshift(entry);
+      localStorage.setItem("aitdada_sales_log_v1", JSON.stringify(salesLog));
+      if (window.aitdadaFirebase?.saveSaleDoc) {
+        window.aitdadaFirebase.saveSaleDoc(entry.id, entry).catch(() => {});
+      }
+      if (currentUser?.role === "admin") renderSalesDashboard();
+    }
+
+    function getFilteredSales() {
+      const now = new Date();
+      const dKey = now.toISOString().slice(0, 10);
+      const mKey = now.toISOString().slice(0, 7);
+      const yKey = String(now.getFullYear());
+      const weekAgo = now.getTime() - (7 * 24 * 60 * 60 * 1000);
+      if (currentSalesFilter === "day") return salesLog.filter(s => s.dateKey === dKey);
+      if (currentSalesFilter === "week") return salesLog.filter(s => Number(s.ts || 0) >= weekAgo);
+      if (currentSalesFilter === "month") return salesLog.filter(s => s.monthKey === mKey);
+      if (currentSalesFilter === "year") return salesLog.filter(s => s.yearKey === yKey);
+      return salesLog;
+    }
+
+    function setSalesFilter(mode) {
+      currentSalesFilter = mode;
+      ["day", "week", "month", "year", "all"].forEach(k => {
+        const b = document.getElementById("sf-" + k);
+        if (!b) return;
+        if (k === mode) { b.style.background = "#0f766e"; b.style.color = "#fff"; }
+        else { b.style.background = "#e2e8f0"; b.style.color = "#0f172a"; }
+      });
+      renderSalesDashboard();
+    }
+
+    function renderSalesDashboard() {
+      const listEl = document.getElementById("salesLogList");
+      const revEl = document.getElementById("salesTotalRevenue");
+      const profEl = document.getElementById("salesTotalProfit");
+      const metaEl = document.getElementById("salesCountMeta");
+      if (!listEl || !revEl || !profEl) return;
+      const filtered = getFilteredSales();
+      const revenue = filtered.reduce((s, x) => s + Number(x.total || 0), 0);
+      const profit = filtered.reduce((s, x) => s + Number(x.profit || 0), 0);
+      revEl.textContent = (Math.round(revenue * 100) / 100) + " درهم";
+      profEl.textContent = (Math.round(profit * 100) / 100) + " درهم";
+      if (metaEl) metaEl.textContent = "عدد العمليات: " + filtered.length;
+      listEl.innerHTML = filtered.length
+        ? filtered.map(s => {
+            const sid = String(s.id).replace(/'/g, "");
+            const itemsTxt = (s.items || []).map(i => i.name + " ×" + i.qty).join("، ");
+            return '<div class="vendor-card" style="background:#f8fafc;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+              '<strong>' + s.source + ' • ' + s.total + ' درهم</strong>' +
+              '<div style="display:flex;gap:4px;">' +
+              '<button type="button" class="btn-sm" style="background:#e0f2fe;color:#0369a1;padding:3px 7px;font-size:0.72rem;" onclick="openSaleInvoice(\'' + sid + '\')">🧾 فاتورة</button>' +
+              '<button type="button" class="bal-del-btn" onclick="deleteSaleEntry(\'' + sid + '\')" title="مسح هاد العملية">🗑️</button>' +
+              '</div></div>' +
+              '<div style="font-size:0.78rem;color:#334155;">الزبون: <strong>' + (s.customer || "زبون") + '</strong> | الربح: <strong style="color:#1d4ed8;">' + (s.profit || 0) + ' درهم</strong></div>' +
+              '<div style="font-size:0.76rem;color:#475569;">' + itemsTxt + '</div>' +
+              '<div style="font-size:0.72rem;color:#64748b;">🕒 ' + (s.dateStr || "") + '</div></div>';
+          }).join("")
+        : "<p style='color:#64748b;font-size:0.84rem;'>لا توجد مبيعات مسجلة في هذه الفترة.</p>";
+    }
+
+    function openSaleInvoice(saleId) {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const sale = salesLog.find(x => String(x.id) === String(saleId));
+      if (!sale) return;
+      const rows = (sale.items || []).map(i => "<tr><td>" + i.name + "</td><td>" + i.qty + "</td><td>" + i.price + "</td><td>" + (i.price * i.qty) + "</td></tr>").join("");
+      document.getElementById("invoiceContent").innerHTML =
+        '<div class="invoice-brand-head"><img class="invoice-logo-a" src="' + (brandLogo || LOGO_A_FALLBACK) + '" alt="A"><div style="flex:1;"><div class="invoice-brand-name">أيت دادا — AIT DADA</div><div class="invoice-brand-sub">عملية #' + String(sale.id).slice(-6) + '</div></div></div>' +
+        '<div style="font-size:0.8rem;color:#475569;margin-bottom:8px;">الزبون: <strong>' + (sale.customer || "زبون") + '</strong> • ' + (sale.dateStr || "") + '</div>' +
+        '<table class="invoice-table"><thead><tr><th>المنتوج</th><th>الكمية</th><th>الثمن</th><th>المجموع</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div style="display:flex;justify-content:space-between;font-weight:800;font-size:1rem;color:#0f766e;margin-top:6px;"><span>المجموع الكلي:</span><span>' + sale.total + ' درهم</span></div>' +
+        '<div style="display:flex;justify-content:space-between;font-size:0.84rem;color:#1d4ed8;font-weight:700;margin-top:4px;"><span>هامش الربح:</span><span>' + (sale.profit || 0) + ' درهم</span></div>';
+      lastInvoiceText = "Ait Dada - فاتورة #" + String(sale.id).slice(-6) + "\nالزبون: " + (sale.customer || "زبون") + "\n" +
+        (sale.items || []).map(i => "- " + i.name + " ×" + i.qty + " = " + (i.price * i.qty) + " درهم").join("\n") +
+        "\nالمجموع: " + sale.total + " درهم\nهامش الربح: " + (sale.profit || 0) + " درهم";
+      openModal("invoiceModal");
+    }
+
+    function printSalesSummaryInvoice() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const filtered = getFilteredSales();
+      if (!filtered.length) { showToast("⚠️ ما كايناش مبيعات في هذه الفترة."); return; }
+      const labelMap = { day: "اليوم", week: "السيمانة", month: "الشهر", year: "العام", all: "الكل" };
+      const revenue = Math.round(filtered.reduce((s, x) => s + Number(x.total || 0), 0) * 100) / 100;
+      const profit = Math.round(filtered.reduce((s, x) => s + Number(x.profit || 0), 0) * 100) / 100;
+      const rows = filtered.map(s => "<tr><td>" + (s.dateStr || s.dateKey) + "</td><td>" + s.source + "</td><td>" + s.total + "</td><td>" + (s.profit || 0) + "</td></tr>").join("");
+      document.getElementById("invoiceContent").innerHTML =
+        '<div class="invoice-brand-head"><img class="invoice-logo-a" src="' + (brandLogo || LOGO_A_FALLBACK) + '" alt="A"><div style="flex:1;"><div class="invoice-brand-name">أيت دادا — AIT DADA</div><div class="invoice-brand-sub">تقرير مبيعات: ' + (labelMap[currentSalesFilter] || "الكل") + '</div></div></div>' +
+        '<table class="invoice-table"><thead><tr><th>التاريخ</th><th>المصدر</th><th>المبلغ</th><th>الربح</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div style="display:flex;justify-content:space-between;font-weight:800;font-size:1rem;color:#0f766e;margin-top:6px;"><span>مجموع المبيعات:</span><span>' + revenue + ' درهم</span></div>' +
+        '<div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.95rem;color:#1d4ed8;margin-top:4px;"><span>هامش الربح:</span><span>' + profit + ' درهم</span></div>';
+      lastInvoiceText = "Ait Dada - تقرير مبيعات (" + (labelMap[currentSalesFilter] || "الكل") + ")\nعدد العمليات: " + filtered.length + "\nمجموع المبيعات: " + revenue + " درهم\nهامش الربح: " + profit + " درهم";
+      openModal("invoiceModal");
+    }
+
+    async function deleteSaleEntry(id) {
+      if (!confirm("مسح هاد العملية من سجل المبيعات؟")) return;
+      salesLog = salesLog.filter(s => String(s.id) !== String(id));
+      localStorage.setItem("aitdada_sales_log_v1", JSON.stringify(salesLog));
+      if (window.aitdadaFirebase?.deleteSaleDoc) await window.aitdadaFirebase.deleteSaleDoc(String(id)).catch(() => {});
+      renderSalesDashboard();
+      showToast("🗑️ تم مسح العملية!");
+    }
+
+    async function clearSalesLogManual() {
+      const labelMap = { day: "اليوم", week: "السيمانة", month: "الشهر", year: "العام", all: "كل السجل" };
+      const filtered = getFilteredSales();
+      if (!filtered.length) { showToast("⚠️ السجل فارغ بالفعل."); return; }
+      if (!confirm("واش متأكد بغيتي تمسح مبيعات (" + labelMap[currentSalesFilter] + ") يدوياً؟")) return;
+      const ids = new Set(filtered.map(x => String(x.id)));
+      salesLog = salesLog.filter(x => !ids.has(String(x.id)));
+      localStorage.setItem("aitdada_sales_log_v1", JSON.stringify(salesLog));
+      if (window.aitdadaFirebase?.deleteSaleDoc) {
+        for (const sid of ids) await window.aitdadaFirebase.deleteSaleDoc(sid).catch(() => {});
+      }
+      renderSalesDashboard();
+      showToast("🗑️ تم المسح اليدوي بنجاح!");
+    }
+
+    let lastScannedCode = "";
+    let scanLockUntil = 0;
+    let scannerBusy = false;
+
+    function playScanBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 1046;
+        gain.gain.value = 0.15;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 140);
+      } catch (e) {}
+    }
+
+    function handleSingleScan(decodedText) {
+      const code = String(decodedText || "").trim();
+      const now = Date.now();
+      if (!code || scannerBusy) return;
+      if (code === lastScannedCode && now < scanLockUntil) return;
+      scannerBusy = true;
+      lastScannedCode = code;
+      scanLockUntil = now + 2500;
+      playScanBeep();
+      if (navigator.vibrate) navigator.vibrate(80);
+      if (typeof addPosItemByCode === "function") addPosItemByCode(code);
+      if (posScannerActive && posScanner) {
+        posScanner.stop().catch(() => {});
+        const box = document.getElementById("posReader");
+        if (box) box.style.display = "none";
+        posScannerActive = false;
+      }
+      setTimeout(() => { scannerBusy = false; }, 400);
+    }
+
+    async function showDevicePushNotification(title, body, imageUrl) {
+      if (!("Notification" in window)) return;
+      if (Notification.permission === "default") {
+        await Notification.requestPermission().catch(() => {});
+      }
+      if (Notification.permission !== "granted") return;
+      const options = {
+        body: body || "جديد في متجر Ait Dada",
+        icon: "./icon-512.png",
+        badge: "./icon-512.png",
+        image: imageUrl || undefined,
+        dir: "rtl",
+        lang: "ar"
+      };
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.ready.catch(() => null);
+        if (reg) {
+          await reg.showNotification(title || "Ait Dada", options);
+          return;
+        }
+      }
+      new Notification(title || "Ait Dada", options);
+    }
 
     let promoImgStyle = JSON.parse(localStorage.getItem("aitdada_promo_img_style_v1") || "null") || { fit: "contain", pos: "center center", height: 240 };
     let posTicket = [];
@@ -1790,7 +2119,7 @@
       box.style.display = "block";
       posScanner = new Html5Qrcode("posReader");
       await posScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 230, height: 130 } }, (txt) => {
-        addPosItemByCode(txt);
+        handleSingleScan(txt);
       }, () => {});
       posScannerActive = true;
     }
@@ -1812,6 +2141,7 @@
           }
         }
       }
+      recordSaleEntry(snapshot, "نقطة البيع", "زبون المحل");
       cart = snapshot.map(x => ({ ...x }));
       saveAll();
       renderProducts();
@@ -1868,7 +2198,19 @@
         if (data.whatsappFood) { WHATSAPP_FOOD = data.whatsappFood; localStorage.setItem("aitdada_wa_food_v3", WHATSAPP_FOOD); const inp = document.getElementById("foodWaInput"); if (inp && document.activeElement !== inp) inp.value = WHATSAPP_FOOD; }
         if (data.brandLogo) { brandLogo = data.brandLogo; localStorage.setItem("aitdada_brand_logo_v3", brandLogo); if (typeof renderBrandLogo === "function") renderBrandLogo(); }
         if (data.siteClosed && typeof data.siteClosed === "object") { siteClosedState = data.siteClosed; localStorage.setItem("aitdada_site_closed_v1", JSON.stringify(siteClosedState)); if (typeof renderSiteMaintenance === "function") renderSiteMaintenance(); }
-        if (data.dailyPromo && typeof data.dailyPromo === "object") { dailyPromo = { active: !!data.dailyPromo.active, productId: data.dailyPromo.productId ?? null, title: data.dailyPromo.title || "", desc: data.dailyPromo.desc || "", img: data.dailyPromo.img || "" }; localStorage.setItem("aitdada_daily_promo_v3", JSON.stringify(dailyPromo)); if (typeof renderDailyPromo === "function") renderDailyPromo(); }
+        if (data.dailyPromo && typeof data.dailyPromo === "object") {
+          const prevPromo = dailyPromo || {};
+          dailyPromo = { active: !!data.dailyPromo.active, productId: data.dailyPromo.productId ?? null, title: data.dailyPromo.title || "", desc: data.dailyPromo.desc || "", img: data.dailyPromo.img || "" };
+          localStorage.setItem("aitdada_daily_promo_v3", JSON.stringify(dailyPromo));
+          const promoKey = (dailyPromo.title || "") + "|" + (dailyPromo.desc || "") + "|" + (dailyPromo.productId || "");
+          if (dailyPromo.active && promoKey && localStorage.getItem("aitdada_last_pushed_promo") !== promoKey) {
+            localStorage.setItem("aitdada_last_pushed_promo", promoKey);
+            if (typeof showDevicePushNotification === "function") {
+              showDevicePushNotification(dailyPromo.title || "إشهار اليوم — Ait Dada", dailyPromo.desc || "", dailyPromo.img || "");
+            }
+          }
+          if (typeof renderDailyPromo === "function") renderDailyPromo();
+        }
       }, () => {});
     }
     function startRealtimeInvitesSync() {
@@ -1938,6 +2280,8 @@
     window.aitdadaFirebase = {
       app, auth, db,
       saveProductDoc: (id, data) => setDoc(doc(db, "products", String(id)), { ...data, updatedAt: serverTimestamp() }, { merge: true }),
+      saveSaleDoc: (id, data) => setDoc(doc(db, "salesLog", String(id)), { ...data, createdAt: serverTimestamp() }, { merge: true }),
+      deleteSaleDoc: (id) => deleteDoc(doc(db, "salesLog", String(id))),
       deleteProductDoc: (id) => deleteDoc(doc(db, "products", String(id))),
       ownerLogin: (email, password) => signInWithEmailAndPassword(auth, email, password),
       ownerLogout: () => signOut(auth),
