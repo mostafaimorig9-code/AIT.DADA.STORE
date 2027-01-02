@@ -544,6 +544,7 @@
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="complaints" onclick="switchAdminTab('complaints')"><span class="ico">⚠️</span>الشكايات</button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="expiry" onclick="switchAdminTab('expiry')"><span class="ico">⏳</span>منتهي الصلاحية <small id="expiryTabBadge" style="color:#dc2626;"></small></button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="outofstock" onclick="switchAdminTab('outofstock')"><span class="ico">📭</span>تسالا الستوك <small id="outOfStockTabBadge" style="color:#dc2626;"></small></button>
+        <button type="button" class="admin-nav-btn owner-only-tab" data-atab="pos" onclick="switchAdminTab('pos')"><span class="ico">🧾</span>نقطة البيع</button>
       </div>
 
       <!-- 1. قسم المنتوجات -->
@@ -588,6 +589,20 @@
           <div class="form-group"><label>عنوان الإشهار:</label><input type="text" id="promoTitleInput" class="form-control"></div>
           <div class="form-group"><label>تفاصيل الإشهار:</label><input type="text" id="promoDescInput" class="form-control"></div>
           <div class="form-group">
+            <label>التحكم اليدوي في عرض صورة الإشهار (القص/العلو/التركيز):</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px;">
+              <select id="promoFitSelect" class="form-control" onchange="applyManualImagePreview()">
+                <option value="contain">كاملة بلا تقطاع (Contain)</option>
+                <option value="cover">مالية الإطار (Cover)</option>
+                <option value="fill">تمديد كامل (Fill)</option>
+              </select>
+              <select id="promoPosSelect" class="form-control" onchange="applyManualImagePreview()">
+                <option value="center center">الوسط</option>
+                <option value="top center">الفوق</option>
+                <option value="bottom center">التحت</option>
+              </select>
+              <input type="number" id="promoHeightInput" class="form-control" min="140" max="420" value="240" placeholder="العلو px" oninput="applyManualImagePreview()">
+            </div>
             <label>صورة الإشهار من الهاتف أو رابط:</label>
             <div class="promo-upload-row">
               <label class="btn-sm" style="background:#0f766e;color:#fff;cursor:pointer;">
@@ -685,6 +700,23 @@
         <h4 style="margin-bottom:8px;">📭 المنتوجات اللي تسالات من الستوك:</h4>
         <div id="outOfStockAdminTabList"></div>
       </div>
+
+      <!-- 10. نقطة البيع (كود بار + فاتورة + خصم المخزون) -->
+      <div id="atab-pos" class="admin-tab-pane">
+        <h4 style="margin-bottom:8px;">📷 مسح كود بار + فاتورة + خصم المخزون:</h4>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <input type="text" id="posBarcodeInput" class="form-control" style="flex:1;min-width:160px;" placeholder="سكاني أو اكتب كود بار / اسم المنتوج">
+          <button type="button" class="btn-sm" style="background:#0f172a;color:#fff;padding:10px 12px;" onclick="startPosBarcodeScanner()">📷 كاميرا</button>
+          <button type="button" class="btn-sm" style="background:#0f766e;color:#fff;padding:10px 12px;" onclick="addPosItemByCode()">➕ إضافة</button>
+        </div>
+        <div id="posReader" style="display:none;margin-bottom:10px;"></div>
+        <div id="posTicketList" style="margin-bottom:10px;"></div>
+        <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:10px;">
+          <span>مجموع الفاتورة:</span>
+          <span id="posTicketTotal">0 درهم</span>
+        </div>
+        <button type="button" class="btn-whatsapp" onclick="checkoutPosAndPrintInvoice()">✅ إخراج فاتورة وخصم المخزون</button>
+      </div>
     </div>
   </div>
 
@@ -720,6 +752,19 @@
       </div>
       <div class="form-group"><label>التصنيف:</label><select id="editCategory" class="form-control"></select></div>
       <div class="form-group">
+        <label>التحكم اليدوي في صورة المنتوج (القص/التركيز):</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+          <select id="editImgFitSelect" class="form-control" onchange="applyEditorImagePreview()">
+            <option value="contain">كاملة بلا تقطاع (Contain)</option>
+            <option value="cover">مالية الإطار (Cover)</option>
+            <option value="fill">تمديد كامل (Fill)</option>
+          </select>
+          <select id="editImgPosSelect" class="form-control" onchange="applyEditorImagePreview()">
+            <option value="center center">الوسط</option>
+            <option value="top center">الفوق</option>
+            <option value="bottom center">التحت</option>
+          </select>
+        </div>
         <label>صورة المنتوج من الهاتف أو رابط:</label>
         <div class="promo-upload-row" style="margin-bottom:6px;">
           <label class="btn-sm" style="background:#0f766e;color:#fff;cursor:pointer;">
@@ -1242,8 +1287,33 @@
       if (minQty > 0 && promoPrice > 0 && Number(item.qty || 1) >= minQty) return promoPrice;
       return base;
     }
-    function addToCart(id) { const p = products.find(x => String(x.id) === String(id)); if (!p || p.inStock === false) return; const ex = cart.find(i => String(i.id) === String(id)); if (ex) ex.qty++; else cart.push({ ...p, qty: 1 }); updateCartUI(); showToast("✅ تزاد للسلة"); }
-    function changeQty(id, d) { const it = cart.find(i => String(i.id) === String(id)); if (!it) return; it.qty += d; if (it.qty <= 0) cart = cart.filter(i => String(i.id) !== String(id)); updateCartUI(); }
+    function getProductStockLimit(p) {
+      if (!p || p.inStock === false) return 0;
+      if (p.stock === undefined || p.stock === null || p.stock === "") return null;
+      const n = Number(p.stock);
+      return isNaN(n) ? 0 : Math.max(0, Math.floor(n));
+    }
+    function addToCart(id) {
+      const p = products.find(x => String(x.id) === String(id));
+      const limit = getProductStockLimit(p);
+      if (!p || limit === 0) { showToast("⛔ هذا المنتوج غير متوفر في المخزون."); return; }
+      const ex = cart.find(i => String(i.id) === String(id));
+      const curQty = ex ? ex.qty : 0;
+      if (limit !== null && curQty + 1 > limit) { showToast(`⛔ ممنوع تزيد، الحد المتوفر في المخزون هو ${limit}.`); return; }
+      if (ex) ex.qty++; else cart.push({ ...p, qty: 1 });
+      updateCartUI(); showToast("✅ تزاد للسلة");
+    }
+    function changeQty(id, d) {
+      const it = cart.find(i => String(i.id) === String(id));
+      if (!it) return;
+      const p = products.find(x => String(x.id) === String(id)) || it;
+      const limit = getProductStockLimit(p);
+      const nextQty = it.qty + d;
+      if (d > 0 && limit !== null && nextQty > limit) { showToast(`⛔ ممنوع تزيد، وصلتي للحد الأقصى في المخزون (${limit}).`); return; }
+      it.qty = nextQty;
+      if (it.qty <= 0) cart = cart.filter(i => String(i.id) !== String(id));
+      updateCartUI();
+    }
     function updateCartUI() {
       const hasGas = cart.some(i => i.section === "gas"), gasDelivery = hasGas ? 10 : 0;
       const subtotal = cart.reduce((s, i) => s + getEffectiveUnitPrice(i) * i.qty, 0);
@@ -1284,6 +1354,28 @@
       const payLine = isExactCash ? "" : `\nالأداء: ${payMethod} (${cashBill})`;
       const deliveryLine = hasGas ? `\nالتوصيل: كاين (توصيل البوطة: ${gasDelivery} درهم)` : `\nالتوصيل: غير مضاف`;
       const msg = `طلب جديد من Ait Dada\nالاسم: ${name}${payLine}\n${itemsDetails}${deliveryLine}\nالمجموع: ${total} درهم\nالموقع GPS: ${gpsLink}`;
+      for (const it of cart) {
+        const liveProd = products.find(p => String(p.id) === String(it.id)) || it;
+        const limit = getProductStockLimit(liveProd);
+        if (limit === 0 || (limit !== null && Number(it.qty) > limit)) {
+          err.textContent = `⛔ الكمية المطلوبة لـ "${it.name}" تفوت المخزون المتوفر.`;
+          err.style.display = "block";
+          return;
+        }
+      }
+      cart.forEach(it => {
+        const prod = products.find(p => String(p.id) === String(it.id));
+        if (prod && prod.stock !== undefined && prod.stock !== null && prod.stock !== "") {
+          const nextStock = Math.max(0, Number(prod.stock) - Number(it.qty || 1));
+          prod.stock = nextStock;
+          prod.inStock = nextStock > 0;
+          if (window.aitdadaFirebase?.saveProductDoc) {
+            window.aitdadaFirebase.saveProductDoc(String(prod.id), { stock: nextStock, inStock: nextStock > 0 }).catch(() => {});
+          }
+        }
+      });
+      saveAll();
+      renderProducts();
       if (window.aitdadaFirebase?.sendOrder) window.aitdadaFirebase.sendOrder(cart, total, phoneForBalance).catch(() => {});
       window.open(`https://wa.me/${WHATSAPP_STORE}?text=${encodeURIComponent(msg)}`, "_blank");
       cart = []; customerGPS = null; document.getElementById("custName").value = ""; const st = document.getElementById("gpsStatusText"); if (st) st.textContent = "⚠️ المرجو تفعيل GPS باش نعرفو فين كاين بالضبط.";
@@ -1300,8 +1392,11 @@
     function addQuick(id) {
       const sid = String(id);
       const p = products.find(x => String(x.id) === sid);
-      if (!p || p.inStock === false) return;
+      const limit = getProductStockLimit(p);
+      if (!p || limit === 0) { showToast("⛔ هذا المنتوج غير متوفر في المخزون."); return; }
       const ex = quickCart.find(i => String(i.id) === sid);
+      const curQty = ex ? ex.qty : 0;
+      if (limit !== null && curQty + 1 > limit) { showToast(`⛔ ممنوع تزيد، الحد المتوفر في المخزون هو ${limit}.`); return; }
       if (ex) ex.qty++; else quickCart.push({ ...p, id: sid, qty: 1 });
       renderQuickSelected();
     }
@@ -1309,7 +1404,11 @@
       const sid = String(id);
       const it = quickCart.find(i => String(i.id) === sid);
       if (!it) return;
-      it.qty += d;
+      const p = products.find(x => String(x.id) === sid) || it;
+      const limit = getProductStockLimit(p);
+      const nextQty = it.qty + d;
+      if (d > 0 && limit !== null && nextQty > limit) { showToast(`⛔ ممنوع تزيد، وصلتي للحد الأقصى في المخزون (${limit}).`); return; }
+      it.qty = nextQty;
       if (it.qty <= 0) quickCart = quickCart.filter(i => String(i.id) !== sid);
       renderQuickSelected();
     }
@@ -1605,6 +1704,134 @@
     async function saveNewPin() { const err = document.getElementById("changePinError"), btn = document.getElementById("savePinBtn"); err.style.display = "none"; const oldP = document.getElementById("oldPinInput").value.trim(), newP = document.getElementById("newPinInput").value.trim(), confP = document.getElementById("confirmPinInput").value.trim(); if (!oldP || !newP || newP !== confP) { err.textContent = "⚠️ تأكد من الرموز."; err.style.display = "block"; return; } btn.disabled = true; btn.textContent = "⏳ جاري الحفظ..."; try { if (changePinMode === "admin") { if (oldP !== (await getEffectiveAdminPin())) { err.textContent = "❌ الرمز الحالي خاطئ."; err.style.display = "block"; return; } if (window.aitdadaFirebase?.saveAdminPin) await window.aitdadaFirebase.saveAdminPin(newP); remoteAdminPin = newP; saveAll(); } else { const ph = document.getElementById("changePinPhoneInput").value.trim(); const v = vendors.find(x => normalizePhone(x.phone) === normalizePhone(ph) && String(x.pin) === oldP); if (!v) { err.textContent = "❌ معلومات المحل خاطئة."; err.style.display = "block"; return; } v.pin = newP; if (window.aitdadaFirebase?.saveVendor) await window.aitdadaFirebase.saveVendor(String(v.id), { pin: newP }).catch(() => {}); saveAll(); } closeModal("changePinModal"); showToast("✅ تم تغيير كلمة السر في جميع الهواتف!"); } catch (e) { err.textContent = "❌ تعذر الحفظ."; err.style.display = "block"; } finally { btn.disabled = false; btn.textContent = "💾 حفظ"; } }
     async function startBarcodeScanner() { openModal("scannerModal"); if (typeof Html5Qrcode === "undefined") return; html5QrCode = new Html5Qrcode("barcodeReader"); try { await html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 120 } }, txt => { document.getElementById("searchInput").value = txt; stopBarcodeScanner(); renderProducts(); }, () => {}); isScannerRunning = true; document.getElementById("scannerStatus").textContent = "✅ الكاميرا شغالة"; } catch (e) { document.getElementById("scannerStatus").textContent = "⚠️ تعذر فتح الكاميرا."; } }
     async function stopBarcodeScanner() { closeModal("scannerModal"); if (html5QrCode && isScannerRunning) { try { await html5QrCode.stop(); } catch (e) {} isScannerRunning = false; } }
+
+
+    let promoImgStyle = JSON.parse(localStorage.getItem("aitdada_promo_img_style_v1") || "null") || { fit: "contain", pos: "center center", height: 240 };
+    let posTicket = [];
+    let posScanner = null;
+    let posScannerActive = false;
+
+    function applyManualImagePreview() {
+      promoImgStyle = {
+        fit: document.getElementById("promoFitSelect")?.value || "contain",
+        pos: document.getElementById("promoPosSelect")?.value || "center center",
+        height: Math.max(140, Math.min(420, Number(document.getElementById("promoHeightInput")?.value || 240)))
+      };
+      localStorage.setItem("aitdada_promo_img_style_v1", JSON.stringify(promoImgStyle));
+      const modalImg = document.getElementById("dailyPromoImg");
+      if (modalImg) {
+        modalImg.style.objectFit = promoImgStyle.fit;
+        modalImg.style.objectPosition = promoImgStyle.pos;
+        modalImg.style.maxHeight = promoImgStyle.height + "px";
+        modalImg.style.background = "#ffffff";
+      }
+      const prevImg = document.getElementById("promoPreviewImg");
+      if (prevImg) {
+        prevImg.style.objectFit = promoImgStyle.fit;
+        prevImg.style.objectPosition = promoImgStyle.pos;
+      }
+    }
+
+    function applyEditorImagePreview() {
+      const fit = document.getElementById("editImgFitSelect")?.value || "contain";
+      const pos = document.getElementById("editImgPosSelect")?.value || "center center";
+      const editId = document.getElementById("editId")?.value;
+      if (editId) {
+        const p = products.find(x => String(x.id) === String(editId));
+        if (p) {
+          p.imgFit = fit;
+          p.imgPos = pos;
+        }
+      }
+    }
+
+    function addPosItemByCode(codeOverride) {
+      const raw = String(codeOverride ?? document.getElementById("posBarcodeInput")?.value ?? "").trim().toLowerCase();
+      if (!raw) return;
+      const prod = products.find(p =>
+        String(p.barcode || "").toLowerCase() === raw ||
+        String(p.id).toLowerCase() === raw ||
+        String(p.name || "").toLowerCase().includes(raw)
+      );
+      if (!prod) { showToast("❌ المنتوج غير موجود في المخزن."); return; }
+      const limit = getProductStockLimit(prod);
+      const existing = posTicket.find(t => String(t.id) === String(prod.id));
+      const nextQty = (existing ? existing.qty : 0) + 1;
+      if (limit === 0 || (limit !== null && nextQty > limit)) {
+        showToast(`⛔ الحد المتوفر في الستوك هو ${limit ?? 0}.`);
+        return;
+      }
+      if (existing) existing.qty = nextQty;
+      else posTicket.push({ id: prod.id, name: prod.name, price: Number(prod.price || 0), qty: 1 });
+      if (document.getElementById("posBarcodeInput")) document.getElementById("posBarcodeInput").value = "";
+      renderPosTicket();
+    }
+
+    function renderPosTicket() {
+      const listEl = document.getElementById("posTicketList");
+      const totalEl = document.getElementById("posTicketTotal");
+      if (!listEl || !totalEl) return;
+      const total = posTicket.reduce((s, i) => s + i.price * i.qty, 0);
+      totalEl.textContent = total + " درهم";
+      listEl.innerHTML = posTicket.length
+        ? posTicket.map((it, idx) => `<div class="cart-item"><span>${it.name} (${it.price}×${it.qty})</span><button type="button" class="btn-del-prod" onclick="posTicket.splice(${idx},1);renderPosTicket();">✕</button></div>`).join("")
+        : "<p style='color:#64748b;font-size:0.84rem;'>مازال ما تسكانا حتى منتوج.</p>";
+    }
+
+    async function startPosBarcodeScanner() {
+      const box = document.getElementById("posReader");
+      if (!box || typeof Html5Qrcode === "undefined") return;
+      if (posScannerActive && posScanner) {
+        await posScanner.stop().catch(() => {});
+        box.style.display = "none";
+        posScannerActive = false;
+        return;
+      }
+      box.style.display = "block";
+      posScanner = new Html5Qrcode("posReader");
+      await posScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 230, height: 130 } }, (txt) => {
+        addPosItemByCode(txt);
+      }, () => {});
+      posScannerActive = true;
+    }
+
+    async function checkoutPosAndPrintInvoice() {
+      if (!posTicket.length) { showToast("⚠️ زيد منتوجات في الفاتورة أولاً."); return; }
+      const snapshot = [...posTicket];
+      for (const it of snapshot) {
+        const prod = products.find(p => String(p.id) === String(it.id));
+        if (!prod) continue;
+        const curStock = prod.stock !== undefined && prod.stock !== null && prod.stock !== "" ? Number(prod.stock) : null;
+        if (curStock !== null) {
+          if (curStock < it.qty) { showToast(`⛔ المخزون غير كافٍ لـ ${prod.name}.`); return; }
+          const nextStock = Math.max(0, curStock - it.qty);
+          prod.stock = nextStock;
+          prod.inStock = nextStock > 0;
+          if (window.aitdadaFirebase?.saveProductDoc) {
+            await window.aitdadaFirebase.saveProductDoc(String(prod.id), { stock: nextStock, inStock: nextStock > 0 }).catch(() => {});
+          }
+        }
+      }
+      cart = snapshot.map(x => ({ ...x }));
+      saveAll();
+      renderProducts();
+      renderAdminProducts();
+      openInvoiceModal("cart");
+      posTicket = [];
+      renderPosTicket();
+      showToast("✅ تم خصم المخزون وإخراج الفاتورة!");
+    }
+
+    (function syncPromoControlsOnLoad(){
+      const fitSel = document.getElementById("promoFitSelect");
+      const posSel = document.getElementById("promoPosSelect");
+      const hInp = document.getElementById("promoHeightInput");
+      if (fitSel) fitSel.value = promoImgStyle.fit || "contain";
+      if (posSel) posSel.value = promoImgStyle.pos || "center center";
+      if (hInp) hInp.value = promoImgStyle.height || 240;
+      applyManualImagePreview();
+      renderPosTicket();
+    })();
 
     applyPaymentAvailability(); renderSiteMaintenance(); renderBrandLogo(); renderCategories(); renderProducts(); updateCartUI(); renderDailyPromo();
   </script>
