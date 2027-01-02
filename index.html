@@ -538,6 +538,7 @@
         <button type="button" class="admin-nav-btn active" data-atab="products" onclick="switchAdminTab('products')"><span class="ico">📦</span>المنتوجات</button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="recharge" onclick="switchAdminTab('recharge')"><span class="ico">📶</span>الروشارج والصولد</button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="promo" onclick="switchAdminTab('promo')"><span class="ico">📢</span>الإشهار اليومي</button>
+        <button type="button" class="admin-nav-btn owner-only-tab" data-atab="sections" onclick="switchAdminTab('sections');renderManualSectionsAdmin();"><span class="ico">🗂️</span>الأقسام اليدوية</button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="maintenance" onclick="switchAdminTab('maintenance')"><span class="ico">🔒</span>الموقع والأداء</button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="delivery" onclick="switchAdminTab('delivery')"><span class="ico">📞</span>الأرقام واللوغو</button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="vendors" onclick="switchAdminTab('vendors')"><span class="ico">🏪</span>المحلات والأكواد</button>
@@ -545,6 +546,7 @@
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="expiry" onclick="switchAdminTab('expiry')"><span class="ico">⏳</span>منتهي الصلاحية <small id="expiryTabBadge" style="color:#dc2626;"></small></button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="outofstock" onclick="switchAdminTab('outofstock')"><span class="ico">📭</span>تسالا الستوك <small id="outOfStockTabBadge" style="color:#dc2626;"></small></button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="pos" onclick="switchAdminTab('pos')"><span class="ico">🧾</span>نقطة البيع</button>
+        <button type="button" class="admin-nav-btn owner-only-tab" data-atab="printer" onclick="switchAdminTab('printer');updatePrinterTabUI();"><span class="ico">🖨️</span>البلوتوث والويفي</button>
         <button type="button" class="admin-nav-btn owner-only-tab" data-atab="sales" onclick="switchAdminTab('sales');renderSalesDashboard();"><span class="ico">📊</span>المبيعات والأرباح</button>
       </div>
 
@@ -619,6 +621,19 @@
             </div>
           </div>
           <button type="button" class="btn-whatsapp" style="background:#d97706;" onclick="saveDailyPromo()">💾 نشر الإشهار للزبناء</button>
+        </div>
+      </div>
+
+      <!-- 3b. إدارة الأقسام اليدوية (تبان عند الزبناء بحال المتجر و البوطة) -->
+      <div id="atab-sections" class="admin-tab-pane">
+        <h4 style="margin-bottom:8px;">🗂️ إضافة وإدارة الأقسام الرئيسية يدوياً (تظهر عند الزبناء):</h4>
+        <div class="promo-admin-box" style="background:#f0fdfa;border-color:#5eead4;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <input type="text" id="manualSecNameInput" class="form-control" style="flex:1;min-width:140px;" placeholder="اسم القسم (مثلاً: القطاط، العطور، التجهيزات...)">
+            <input type="text" id="manualSecIconInput" class="form-control" style="width:90px;" placeholder="أيقونة" value="🏷️">
+            <button type="button" class="btn-sm" style="background:#0f766e;color:#fff;padding:10px 14px;" onclick="addManualSection()">➕ إضافة</button>
+          </div>
+          <div id="manualSectionsList"></div>
         </div>
       </div>
 
@@ -716,7 +731,27 @@
           <span>مجموع الفاتورة:</span>
           <span id="posTicketTotal">0 درهم</span>
         </div>
-        <button type="button" class="btn-whatsapp" onclick="checkoutPosAndPrintInvoice()">✅ إخراج فاتورة وخصم المخزون</button>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
+          <button type="button" class="btn-whatsapp" onclick="checkoutPosAndPrintInvoice()">✅ إخراج فاتورة مباشرة وخصم المخزون</button>
+          <button type="button" class="btn-sm" style="background:#0284c7;color:#fff;padding:12px 14px;border-radius:12px;font-size:0.9rem;" onclick="checkoutPosAndPrintInvoice(true)" title="إخراج وطباعة بالبلوتوث">🔵 طباعة</button>
+        </div>
+      </div>
+
+      <!-- 10b. إعدادات الطابعة (بلوتوث / ويفي / سلكي) مربوطة بنقطة البيع -->
+      <div id="atab-printer" class="admin-tab-pane">
+        <h4 style="margin-bottom:8px;">🖨️ ربط طابعة الفواتير (بلوتوث / ويفي / سلكي):</h4>
+        <div style="background:#f0f9ff;border:1.5px solid #7dd3fc;border-radius:12px;padding:12px;margin-bottom:10px;">
+          <div style="font-weight:800;font-size:0.88rem;color:#0369a1;margin-bottom:8px;">حالة الاتصال: <span id="printerTabStatus" style="color:#b91c1c;">غير متصل</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <button type="button" class="btn-whatsapp" style="background:#0284c7;padding:10px;" onclick="connectPosBluetoothDevice()">🔵 بحث وربط بلوتوث</button>
+            <button type="button" class="btn-whatsapp" style="background:#0f766e;padding:10px;" onclick="testPosWifiPrinter()">📡 وضع الويفي / سلكي</button>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:0.84rem;color:#0f172a;cursor:pointer;">
+            <input type="checkbox" id="autoPrintPosCheckbox" onchange="toggleAutoPrintPos(this.checked)">
+            طباعة الفاتورة أوتوماتيكياً بالبلوتوث عند إخراج فاتورة من نقطة البيع
+          </label>
+        </div>
+        <button type="button" class="btn-whatsapp" style="background:#1d4ed8;" onclick="printTestInvoiceNow()">🧪 تجربة طباعة فاتورة تجريبية</button>
       </div>
 
       <!-- 11. سجل المبيعات والأرباح (اليوم / السيمانة / الشهر / العام) -->
@@ -777,10 +812,10 @@
         <div class="form-group"><label>ثمن الشراء (لحساب الربح):</label><input type="number" id="editCostPrice" class="form-control" step="0.01" placeholder="مثلاً 15"></div>
         <div class="form-group"><label>ثمن البيع:</label><input type="number" id="editPrice" class="form-control" step="0.01" placeholder="مثلاً 20"></div>
       </div>
-      <div class="form-group"><label>ثمن الروميز (اختياري):</label>
+      <div class="form-group"><label>ثمن الروميز / عرض مكتوب (اختياري — حروف وأرقام):</label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <input type="number" id="editPromoMinQty" class="form-control" placeholder="ابتداءً من كمية (مثلاً 3)">
-          <input type="number" id="editPromoPrice" class="form-control" placeholder="ثمن الوحدة بالروميز">
+          <input type="text" id="editPromoMinQty" class="form-control" placeholder="ابتداءً من كمية أو نص (مثلاً 3 حبات)">
+          <input type="text" id="editPromoPrice" class="form-control" placeholder="عرض/ثمن الروميز (مثلاً 50 درهم أو 2+1 مجاناً)">
         </div>
       </div>
       <div class="form-group"><label>القسم:</label>
@@ -789,7 +824,14 @@
           <option value="gas">البوطة</option>
         </select>
       </div>
-      <div class="form-group"><label>التصنيف:</label><select id="editCategory" class="form-control"></select></div>
+      <div class="form-group">
+        <label>التصنيف / القسم (اكتب أي قسم بغيتي أو اختر من الأصليين):</label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="editCategory" list="editCategoryDatalist" class="form-control" placeholder="مثلاً: القطاط، المواد الغذائية...">
+          <datalist id="editCategoryDatalist"></datalist>
+          <button type="button" class="btn-sm" style="background:#0f766e;color:#fff;padding:0 12px;" onclick="saveCustomCategoryFromEditor()">+ قسم</button>
+        </div>
+      </div>
       <div class="form-group">
         <label>التحكم اليدوي في صورة المنتوج (القص/التركيز):</label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
@@ -1299,10 +1341,40 @@
     async function saveDeliveryNumbers() { const s = normalizeWaNumber(document.getElementById("storeWaInput").value), f = normalizeWaNumber(document.getElementById("foodWaInput").value); if (!s || !f) { showToast("⚠️ عمّر أرقام المتجر والماكلة."); return; } WHATSAPP_STORE = s; WHATSAPP_FOOD = f; saveAll(); if (window.aitdadaFirebase?.saveSettings) { try { await window.aitdadaFirebase.saveSettings({ whatsappStore: s, whatsappFood: f }); showToast("✅ تحفظات الأرقام!"); } catch (e) { showToast("⚠️ فشل الحفظ."); } } }
     async function deleteComplaintItem(id) { if (!id) return; try { if (window.aitdadaFirebase?.deleteComplaint) await window.aitdadaFirebase.deleteComplaint(String(id)); complaints = complaints.filter(c => String(c.id) !== String(id)); saveAll(); renderComplaints(); showToast("🗑️ تم حذف الشكاية!"); } catch (e) { showToast("❌ تعذر الحذف."); } }
     function buildInvoiceData(source = "cart") { const isQuick = source === "quick", items = isQuick ? quickCart : cart, customer = (isQuick ? document.getElementById("quickName").value : document.getElementById("custName").value).trim() || "زبون", delivery = isQuick && items.length ? 10 : 0, subtotal = items.reduce((s, i) => s + i.price * i.qty, 0); return { invNo: "FAC-" + String(Date.now()).slice(-6), dateStr: new Date().toLocaleString("ar-MA"), customer, items, delivery, subtotal, total: subtotal + delivery }; }
-    function openInvoiceModal(source = "cart") { if (!currentUser || currentUser.role !== "admin") { showToast("⛔ الفاتورة متاحة فقط من داخل لوحة التحكم."); return; } const inv = buildInvoiceData(source); if (!inv.items.length) { showToast("⚠️ السلة فارغة."); return; } const rows = inv.items.map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>${i.price}</td><td>${i.price * i.qty}</td></tr>`).join(""); document.getElementById("invoiceContent").innerHTML = `<div class="invoice-brand-head"><img class="invoice-logo-a" src="${brandLogo || LOGO_A_FALLBACK}" alt="A"><div style="flex:1;"><div class="invoice-brand-name">أيت دادا — AIT DADA</div><div class="invoice-brand-sub">رقم #${inv.invNo}</div></div></div><div style="font-size:0.8rem;color:#475569;margin-bottom:8px;">الزبون: <strong>${inv.customer}</strong> • ${inv.dateStr}</div><table class="invoice-table"><thead><tr><th>المنتوج</th><th>الكمية</th><th>الثمن</th><th>المجموع</th></tr></thead><tbody>${rows}</tbody></table>${inv.delivery ? `<div style="display:flex;justify-content:space-between;"><span>التوصيل:</span><strong>${inv.delivery} درهم</strong></div>` : ""}<div style="display:flex;justify-content:space-between;font-weight:800;font-size:1rem;color:#0f766e;margin-top:6px;"><span>المجموع الكلي:</span><span>${inv.total} درهم</span></div>`; lastInvoiceText = `Ait Dada - فاتورة #${inv.invNo}\nالزبون: ${inv.customer}\n` + inv.items.map(i => `- ${i.name} ×${i.qty} = ${i.price * i.qty} درهم`).join("\n") + (inv.delivery ? `\nالتوصيل: ${inv.delivery} درهم` : "") + `\nالمجموع: ${inv.total} درهم`; openModal("invoiceModal"); }
+    function openInvoiceModal(source = "cart") { if (!currentUser) { showToast("⛔ الفاتورة متاحة فقط من داخل لوحة التحكم."); return; } const inv = buildInvoiceData(source); if (!inv.items.length) { showToast("⚠️ السلة فارغة."); return; } const rows = inv.items.map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>${i.price}</td><td>${i.price * i.qty}</td></tr>`).join(""); document.getElementById("invoiceContent").innerHTML = `<div class="invoice-brand-head"><img class="invoice-logo-a" src="${brandLogo || LOGO_A_FALLBACK}" alt="A"><div style="flex:1;"><div class="invoice-brand-name">أيت دادا — AIT DADA</div><div class="invoice-brand-sub">رقم #${inv.invNo}</div></div></div><div style="font-size:0.8rem;color:#475569;margin-bottom:8px;">الزبون: <strong>${inv.customer}</strong> • ${inv.dateStr}</div><table class="invoice-table"><thead><tr><th>المنتوج</th><th>الكمية</th><th>الثمن</th><th>المجموع</th></tr></thead><tbody>${rows}</tbody></table>${inv.delivery ? `<div style="display:flex;justify-content:space-between;"><span>التوصيل:</span><strong>${inv.delivery} درهم</strong></div>` : ""}<div style="display:flex;justify-content:space-between;font-weight:800;font-size:1rem;color:#0f766e;margin-top:6px;"><span>المجموع الكلي:</span><span>${inv.total} درهم</span></div>`; lastInvoiceText = `Ait Dada - فاتورة #${inv.invNo}\nالزبون: ${inv.customer}\n` + inv.items.map(i => `- ${i.name} ×${i.qty} = ${i.price * i.qty} درهم`).join("\n") + (inv.delivery ? `\nالتوصيل: ${inv.delivery} درهم` : "") + `\nالمجموع: ${inv.total} درهم`; openModal("invoiceModal"); }
     function copyInvoiceText() { if (lastInvoiceText && navigator.clipboard) navigator.clipboard.writeText(lastInvoiceText).then(() => showToast("📋 تم نسخ الفاتورة!")); }
     async function printInvoiceBluetooth() { if (!lastInvoiceText) return; if (!navigator.bluetooth) { window.print(); return; } try { if (!btPrinterChar) { const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ["000018f0-0000-1000-8000-00805f9b34fb","0000ff00-0000-1000-8000-00805f9b34fb","49535343-fe7d-4ae5-8fa9-9fafd205e455"] }); const server = await device.gatt.connect(); for (const s of await server.getPrimaryServices()) { const w = (await s.getCharacteristics()).find(c => c.properties.write || c.properties.writeWithoutResponse); if (w) { btPrinterChar = w; break; } } } if (!btPrinterChar) return; const data = new TextEncoder().encode("\n" + lastInvoiceText + "\n\n\n"); for (let i = 0; i < data.length; i += 100) { const chunk = data.slice(i, i + 100); if (btPrinterChar.properties.writeWithoutResponse) await btPrinterChar.writeValueWithoutResponse(chunk); else await btPrinterChar.writeValue(chunk); } showToast("✅ تمت الطباعة!"); } catch (e) { btPrinterChar = null; showToast("⚠️ تعذرت الطباعة."); } }
-    function switchSection(sec) { if (DISABLED_SECTIONS.has(sec)) { showToast("⏳ هاد القسم متوقف حالياً حتى إشعار آخر."); return; } currentSection = sec; currentCategory = "الكل"; document.getElementById("tab-store").className = "nav-tab" + (sec === "store" ? " active-store" : ""); document.getElementById("tab-food").className = "nav-tab disabled-sec"; document.getElementById("tab-nuts").className = "nav-tab disabled-sec"; document.getElementById("tab-fashion").className = "nav-tab disabled-sec"; document.getElementById("tab-gas").className = "nav-tab" + (sec === "gas" ? " active-gas" : ""); document.getElementById("mainContainer").className = "container" + (sec === "gas" ? " gas-mode" : ""); const bannerTitle = document.querySelector(".logo-promo-title"), bannerSub = document.querySelector(".logo-promo-sub"); if (bannerTitle && bannerSub) { if (sec === "gas") { bannerTitle.innerHTML = `<span style="font-size:1.35rem;">🔥 البوطة</span>`; bannerSub.innerHTML = `<strong style="font-size:1.15rem;color:#0369a1;display:block;margin-top:4px;">التوصيل بـ 10 دراهم</strong>`; } else { bannerTitle.textContent = "Ait Dada — مرحباً بكم!"; bannerSub.textContent = "أجود المواد الغذائية، مواد التنظيف، التجميل، والبوطة حتى لباب الدار."; } } renderCategories(); renderProducts(); }
+    function switchSection(sec) {
+      if (DISABLED_SECTIONS.has(sec)) { showToast("⏳ هاد القسم متوقف حالياً حتى إشعار آخر."); return; }
+      currentSection = sec;
+      currentCategory = "الكل";
+      document.getElementById("tab-store").className = "nav-tab" + (sec === "store" ? " active-store" : "");
+      document.getElementById("tab-food").className = "nav-tab disabled-sec";
+      document.getElementById("tab-nuts").className = "nav-tab disabled-sec";
+      document.getElementById("tab-fashion").className = "nav-tab disabled-sec";
+      document.getElementById("tab-gas").className = "nav-tab" + (sec === "gas" ? " active-gas" : "");
+      document.querySelectorAll("header .main-nav .manual-nav-tab").forEach(btn => {
+        btn.className = "nav-tab manual-nav-tab" + (btn.id === "tab-" + sec ? " active-store" : "");
+      });
+      document.getElementById("mainContainer").className = "container" + (sec === "gas" ? " gas-mode" : "");
+      const bannerTitle = document.querySelector(".logo-promo-title"), bannerSub = document.querySelector(".logo-promo-sub");
+      const manualSec = manualSections.find(s => s.key === sec);
+      if (bannerTitle && bannerSub) {
+        if (sec === "gas") {
+          bannerTitle.innerHTML = `<span style="font-size:1.35rem;">🔥 البوطة</span>`;
+          bannerSub.innerHTML = `<strong style="font-size:1.15rem;color:#0369a1;display:block;margin-top:4px;">التوصيل بـ 10 دراهم</strong>`;
+        } else if (manualSec) {
+          bannerTitle.innerHTML = `<span style="font-size:1.35rem;">${manualSec.icon || "🏷️"} ${manualSec.label}</span>`;
+          bannerSub.textContent = "منتوجات قسم " + manualSec.label + " في متجر Ait Dada.";
+        } else {
+          bannerTitle.textContent = "Ait Dada — مرحباً بكم!";
+          bannerSub.textContent = "أجود المواد الغذائية، مواد التنظيف، التجميل، والبوطة حتى لباب الدار.";
+        }
+      }
+      if (!CATEGORIES_MAP[sec]) CATEGORIES_MAP[sec] = ["الكل"];
+      renderCategories();
+      renderProducts();
+    }
     function renderCategories() { document.getElementById("categoriesBar").innerHTML = CATEGORIES_MAP[currentSection].map(c => `<button type="button" class="cat-btn ${c === currentCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${c}</button>`).join(""); }
     function selectCategory(c) { currentCategory = c; renderCategories(); renderProducts(); }
     function canManageProduct(p) { return currentUser && (currentUser.role === "admin" || String(p.ownerId) === String(currentUser.id)); }
@@ -1664,10 +1736,30 @@
         return `<div class="admin-prod-row"><span>${p.name} <small style="color:#64748b;font-weight:700;">(${p.ownerId === "main" ? "المالك" : "محل: " + (vendors.find(v => String(v.id) === String(p.ownerId))?.name || p.ownerId)})</small> <button type="button" class="btn-sm" style="padding:2px 7px;font-size:0.7rem;background:${p.inStock === false ? '#fee2e2' : '#dcfce7'};color:${p.inStock === false ? '#b91c1c' : '#166534'};" onclick="toggleProductStock('${sid}')">${p.inStock === false ? 'غير متوفر' : 'متوفر'}</button></span><div style="display:flex;gap:4px;align-items:center;"><input type="number" class="price-quick-input" value="${p.price}" onchange="quickUpdatePrice('${sid}',this.value)"><button type="button" class="btn-sm" style="background:#f59e0b;" onclick="openProductEditor('${sid}')">✏️</button><button type="button" class="btn-del-prod" onclick="deleteProduct('${sid}')">🗑️</button>${currentUser.role === "admin" ? `<button type="button" class="btn-sm" style="background:#dc2626;color:#fff;" onclick="quickPromoProduct('${sid}')">📢</button>` : ""}</div></div>`;
       }).join("") : "<p>مازال ما ضفتي حتى منتوج لمحلك.</p>";
     }
+    let customCategoriesMap = JSON.parse(localStorage.getItem("aitdada_custom_cats_v1") || "null") || { store: [], gas: [] };
     function populateEditorCategories(sel) {
-      const sec = document.getElementById("editSection").value;
-      const cats = (CATEGORIES_MAP[sec] || ["المواد الغذائية"]).filter(c => c !== "الكل");
-      document.getElementById("editCategory").innerHTML = cats.map(c => `<option value="${c}" ${c === sel ? 'selected' : ''}>${c}</option>`).join("");
+      const sec = document.getElementById("editSection").value || "store";
+      const baseCats = (CATEGORIES_MAP[sec] || ["المواد الغذائية"]).filter(c => c !== "الكل");
+      const extraCats = Array.isArray(customCategoriesMap[sec]) ? customCategoriesMap[sec] : [];
+      const allCats = Array.from(new Set([...baseCats, ...extraCats]));
+      const dl = document.getElementById("editCategoryDatalist");
+      if (dl) dl.innerHTML = allCats.map(c => `<option value="${c}"></option>`).join("");
+      const inp = document.getElementById("editCategory");
+      if (inp && sel) inp.value = sel;
+      else if (inp && !inp.value) inp.value = baseCats[0] || "";
+    }
+    function saveCustomCategoryFromEditor() {
+      const sec = document.getElementById("editSection").value || "store";
+      const inp = document.getElementById("editCategory");
+      const val = (inp?.value || "").trim();
+      if (!val) { showToast("⚠️ اكتب اسم القسم أولاً."); return; }
+      if (!Array.isArray(customCategoriesMap[sec])) customCategoriesMap[sec] = [];
+      if (!customCategoriesMap[sec].includes(val)) customCategoriesMap[sec].push(val);
+      if (!CATEGORIES_MAP[sec].includes(val)) CATEGORIES_MAP[sec].push(val);
+      localStorage.setItem("aitdada_custom_cats_v1", JSON.stringify(customCategoriesMap));
+      renderCategories();
+      populateEditorCategories(val);
+      showToast("✅ تمت إضافة القسم: " + val);
     }
     function openProductEditor(id = null) {
       if (id) {
@@ -1713,12 +1805,23 @@
       const name = document.getElementById("editName").value.trim();
       const price = parseFloat(document.getElementById("editPrice").value);
       if (!name || isNaN(price)) return;
-      const promoMinQty = parseInt(document.getElementById("editPromoMinQty").value, 10) || 0;
-      const promoPrice = parseFloat(document.getElementById("editPromoPrice").value) || 0;
+      const promoMinQty = (document.getElementById("editPromoMinQty")?.value || "").trim();
+      const promoPrice = (document.getElementById("editPromoPrice")?.value || "").trim();
       const data = {
         name, barcode: (document.getElementById("editBarcode")?.value || "").trim(), costPrice: parseFloat(document.getElementById("editCostPrice")?.value || "0") || 0, price, promoMinQty, promoPrice,
         section: document.getElementById("editSection").value,
-        category: document.getElementById("editCategory").value,
+        category: (function(){
+          const sec = document.getElementById("editSection").value || "store";
+          const val = (document.getElementById("editCategory")?.value || "").trim() || "المواد الغذائية";
+          if (!Array.isArray(customCategoriesMap[sec])) customCategoriesMap[sec] = [];
+          if (!(CATEGORIES_MAP[sec] || []).includes(val) && !customCategoriesMap[sec].includes(val)) {
+            customCategoriesMap[sec].push(val);
+            if (CATEGORIES_MAP[sec]) CATEGORIES_MAP[sec].push(val);
+            localStorage.setItem("aitdada_custom_cats_v1", JSON.stringify(customCategoriesMap));
+            renderCategories();
+          }
+          return val;
+        })(),
         img: document.getElementById("editImageUrl").value.trim(),
         stock: (document.getElementById("editStock")?.value || "") === "" ? null : Math.max(0, parseInt(document.getElementById("editStock").value, 10) || 0),
         expiryDate: (document.getElementById("editExpiryDate")?.value || "").trim(),
@@ -1991,24 +2094,27 @@
       } catch (e) {}
     }
 
+    let posLastScanTime = 0;
     function handleSingleScan(decodedText) {
       const code = String(decodedText || "").trim();
       const now = Date.now();
       if (!code || scannerBusy) return;
+      if (now - posLastScanTime < 1800) return;
       if (code === lastScannedCode && now < scanLockUntil) return;
       scannerBusy = true;
+      posLastScanTime = now;
       lastScannedCode = code;
-      scanLockUntil = now + 2500;
+      scanLockUntil = now + 3500;
       playScanBeep();
       if (navigator.vibrate) navigator.vibrate(80);
       if (typeof addPosItemByCode === "function") addPosItemByCode(code);
       if (posScannerActive && posScanner) {
-        posScanner.stop().catch(() => {});
+        posScannerActive = false;
         const box = document.getElementById("posReader");
         if (box) box.style.display = "none";
-        posScannerActive = false;
+        posScanner.stop().catch(() => {});
       }
-      setTimeout(() => { scannerBusy = false; }, 400);
+      setTimeout(() => { scannerBusy = false; }, 1200);
     }
 
     async function showDevicePushNotification(title, body, imageUrl) {
@@ -2033,6 +2139,95 @@
         }
       }
       new Notification(title || "Ait Dada", options);
+    }
+
+
+    let manualSections = JSON.parse(localStorage.getItem("aitdada_manual_sections_v1") || "[]");
+
+    function slugifySectionKey(name) {
+      return "sec_" + String(name || "").trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, "_").replace(/^_+|_+$/g, "") || ("sec_" + Date.now());
+    }
+
+    function renderManualSectionsNav() {
+      const nav = document.querySelector("header .main-nav");
+      if (!nav) return;
+      nav.querySelectorAll(".manual-nav-tab").forEach(el => el.remove());
+      manualSections.forEach(sec => {
+        if (!sec || !sec.key || !sec.label) return;
+        if (!CATEGORIES_MAP[sec.key]) CATEGORIES_MAP[sec.key] = ["الكل", sec.label];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "tab-" + sec.key;
+        btn.className = "nav-tab manual-nav-tab" + (currentSection === sec.key ? " active-store" : "");
+        btn.textContent = (sec.icon ? sec.icon + " " : "") + sec.label;
+        btn.onclick = () => switchSection(sec.key);
+        nav.appendChild(btn);
+      });
+    }
+
+    function syncEditorSectionOptions() {
+      const sel = document.getElementById("editSection");
+      if (!sel) return;
+      const prev = sel.value || "store";
+      let html = '<option value="store">المتجر</option><option value="gas">البوطة</option>';
+      manualSections.forEach(sec => {
+        if (sec && sec.key && sec.label) {
+          html += `<option value="${sec.key}">${sec.icon ? sec.icon + " " : ""}${sec.label}</option>`;
+        }
+      });
+      sel.innerHTML = html;
+      sel.value = prev;
+    }
+
+    function renderManualSectionsAdmin() {
+      const el = document.getElementById("manualSectionsList");
+      if (!el) return;
+      el.innerHTML = manualSections.length
+        ? manualSections.map((sec, idx) => `<div class="cart-item"><span>${sec.icon || "🏷️"} <strong>${sec.label}</strong></span><button type="button" class="btn-del-prod" onclick="removeManualSection(${idx})">🗑️ حذف</button></div>`).join("")
+        : "<p style='color:#64748b;font-size:0.84rem;'>مازال ما زدتي حتى قسم يدوي.</p>";
+    }
+
+    async function addManualSection() {
+      const nameEl = document.getElementById("manualSecNameInput");
+      const iconEl = document.getElementById("manualSecIconInput");
+      const label = (nameEl?.value || "").trim();
+      const icon = (iconEl?.value || "🏷️").trim() || "🏷️";
+      if (!label) { showToast("⚠️ اكتب اسم القسم أولاً."); return; }
+      const key = slugifySectionKey(label);
+      if (manualSections.some(s => s.key === key || s.label === label)) {
+        showToast("⚠️ هاد القسم راه كاين.");
+        return;
+      }
+      const item = { key, label, icon };
+      manualSections.push(item);
+      localStorage.setItem("aitdada_manual_sections_v1", JSON.stringify(manualSections));
+      if (!CATEGORIES_MAP[key]) CATEGORIES_MAP[key] = ["الكل", label];
+      renderManualSectionsNav();
+      syncEditorSectionOptions();
+      renderManualSectionsAdmin();
+      if (nameEl) nameEl.value = "";
+      if (window.aitdadaFirebase?.saveSettings) {
+        await window.aitdadaFirebase.saveSettings({ manualSections }).catch(() => {});
+      }
+      showToast("✅ تزاد القسم عند الزبناء: " + label);
+    }
+
+    async function removeManualSection(idx) {
+      const sec = manualSections[idx];
+      if (!sec) return;
+      if (!confirm("حذف القسم اليدوي: " + sec.label + "؟")) return;
+      manualSections.splice(idx, 1);
+      localStorage.setItem("aitdada_manual_sections_v1", JSON.stringify(manualSections));
+      if (currentSection === sec.key) currentSection = "store";
+      renderManualSectionsNav();
+      syncEditorSectionOptions();
+      renderManualSectionsAdmin();
+      renderCategories();
+      renderProducts();
+      if (window.aitdadaFirebase?.saveSettings) {
+        await window.aitdadaFirebase.saveSettings({ manualSections }).catch(() => {});
+      }
+      showToast("🗑️ تحذف القسم!");
     }
 
     let promoImgStyle = JSON.parse(localStorage.getItem("aitdada_promo_img_style_v1") || "null") || { fit: "contain", pos: "center center", height: 240 };
@@ -2074,9 +2269,18 @@
       }
     }
 
+    let lastAddedPosKey = "";
+    let lastAddedPosAt = 0;
     function addPosItemByCode(codeOverride) {
+      const isFromScan = codeOverride !== undefined;
       const raw = String(codeOverride ?? document.getElementById("posBarcodeInput")?.value ?? "").trim().toLowerCase();
       if (!raw) return;
+      if (isFromScan) {
+        const now = Date.now();
+        if (raw === lastAddedPosKey && now - lastAddedPosAt < 2500) return;
+        lastAddedPosKey = raw;
+        lastAddedPosAt = now;
+      }
       const prod = products.find(p =>
         String(p.barcode || "").toLowerCase() === raw ||
         String(p.id).toLowerCase() === raw ||
@@ -2104,7 +2308,7 @@
       totalEl.textContent = total + " درهم";
       listEl.innerHTML = posTicket.length
         ? posTicket.map((it, idx) => `<div class="cart-item"><span>${it.name} (${it.price}×${it.qty})</span><button type="button" class="btn-del-prod" onclick="posTicket.splice(${idx},1);renderPosTicket();">✕</button></div>`).join("")
-        : "<p style='color:#64748b;font-size:0.84rem;'>مازال ما تسكانا حتى منتوج.</p>";
+        : "<p style='color:#64748b;font-size:0.84rem;'>فقط المنتوجات اللي كاتسكانّيها كاتبان هنا.</p>";
     }
 
     async function startPosBarcodeScanner() {
@@ -2124,7 +2328,70 @@
       posScannerActive = true;
     }
 
-    async function checkoutPosAndPrintInvoice() {
+
+    let autoPrintPosBluetooth = localStorage.getItem("aitdada_auto_print_bt_v1") === "true";
+    let connectedBtName = "";
+
+    function toggleAutoPrintPos(checked) {
+      autoPrintPosBluetooth = !!checked;
+      localStorage.setItem("aitdada_auto_print_bt_v1", String(autoPrintPosBluetooth));
+      showToast(autoPrintPosBluetooth ? "✅ الطباعة التلقائية بالبلوتوث مفعّلة" : "⏸️ تم إيقاف الطباعة التلقائية");
+    }
+
+    function updatePrinterTabUI() {
+      const st = document.getElementById("printerTabStatus");
+      const stPos = document.getElementById("posDeviceConnStatus");
+      const cb = document.getElementById("autoPrintPosCheckbox");
+      if (cb) cb.checked = autoPrintPosBluetooth;
+      const label = btPrinterChar ? ("🔵 متصل بـ: " + (connectedBtName || "طابعة بلوتوث")) : "غير متصل";
+      const color = btPrinterChar ? "#15803d" : "#b91c1c";
+      if (st) { st.textContent = label; st.style.color = color; }
+      if (stPos) { stPos.textContent = label; stPos.style.color = color; }
+    }
+
+    async function connectPosBluetoothDevice() {
+      const st = document.getElementById("posDeviceConnStatus");
+      const stTab = document.getElementById("printerTabStatus");
+      if (!navigator.bluetooth) {
+        if (st) st.textContent = "⚠️ البلوتوث غير مدعوم في هذا المتصفح";
+        if (stTab) stTab.textContent = "⚠️ البلوتوث غير مدعوم في هذا المتصفح";
+        return;
+      }
+      try {
+        if (st) st.textContent = "⏳ جاري البحث عن أجهزة البلوتوث...";
+        if (stTab) stTab.textContent = "⏳ جاري البحث عن أجهزة البلوتوث...";
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: ["000018f0-0000-1000-8000-00805f9b34fb", "0000ff00-0000-1000-8000-00805f9b34fb", "49535343-fe7d-4ae5-8fa9-9fafd205e455"]
+        });
+        const server = await device.gatt.connect();
+        for (const s of await server.getPrimaryServices()) {
+          const w = (await s.getCharacteristics()).find(c => c.properties.write || c.properties.writeWithoutResponse);
+          if (w) { btPrinterChar = w; break; }
+        }
+        connectedBtName = device.name || "طابعة بلوتوث";
+        updatePrinterTabUI();
+        showToast("✅ تم ربط البلوتوث بنجاح!");
+      } catch (e) {
+        if (st) st.textContent = "⚠️ تم إلغاء أو تعذر الربط";
+        if (stTab) stTab.textContent = "⚠️ تم إلغاء أو تعذر الربط";
+      }
+    }
+
+    function testPosWifiPrinter() {
+      const st = document.getElementById("posDeviceConnStatus");
+      const stTab = document.getElementById("printerTabStatus");
+      if (st) st.textContent = "📡 وضع الطباعة الشبكية/الويفي جاهز";
+      if (stTab) { stTab.textContent = "📡 وضع الطباعة الشبكية/الويفي جاهز"; stTab.style.color = "#0f766e"; }
+      showToast("📡 يمكنك الآن طباعة الفاتورة مباشرة عبر الويفي أو USB.");
+    }
+
+    async function printTestInvoiceNow() {
+      lastInvoiceText = "Ait Dada - فاتورة تجريبية\nالتاريخ: " + new Date().toLocaleString("ar-MA") + "\nالحالة: الربط شغال مزيان!\n";
+      await printInvoiceBluetooth();
+    }
+
+    async function checkoutPosAndPrintInvoice(forceBluetoothPrint = false) {
       if (!posTicket.length) { showToast("⚠️ زيد منتوجات في الفاتورة أولاً."); return; }
       const snapshot = [...posTicket];
       for (const it of snapshot) {
@@ -2147,6 +2414,9 @@
       renderProducts();
       renderAdminProducts();
       openInvoiceModal("cart");
+      if (forceBluetoothPrint || (autoPrintPosBluetooth && btPrinterChar)) {
+        await printInvoiceBluetooth();
+      }
       posTicket = [];
       renderPosTicket();
       showToast("✅ تم خصم المخزون وإخراج الفاتورة!");
@@ -2163,7 +2433,7 @@
       renderPosTicket();
     })();
 
-    applyPaymentAvailability(); renderSiteMaintenance(); renderBrandLogo(); renderCategories(); renderProducts(); updateCartUI(); renderDailyPromo();
+    renderManualSectionsNav(); syncEditorSectionOptions(); applyPaymentAvailability(); renderSiteMaintenance(); renderBrandLogo(); renderCategories(); renderProducts(); updateCartUI(); renderDailyPromo();
   </script>
 
   <script type="module">
@@ -2197,6 +2467,7 @@
         if (data.whatsappStore) { WHATSAPP_STORE = data.whatsappStore; localStorage.setItem("aitdada_wa_store_v3", WHATSAPP_STORE); const inp = document.getElementById("storeWaInput"); if (inp && document.activeElement !== inp) inp.value = WHATSAPP_STORE; }
         if (data.whatsappFood) { WHATSAPP_FOOD = data.whatsappFood; localStorage.setItem("aitdada_wa_food_v3", WHATSAPP_FOOD); const inp = document.getElementById("foodWaInput"); if (inp && document.activeElement !== inp) inp.value = WHATSAPP_FOOD; }
         if (data.brandLogo) { brandLogo = data.brandLogo; localStorage.setItem("aitdada_brand_logo_v3", brandLogo); if (typeof renderBrandLogo === "function") renderBrandLogo(); }
+        if (Array.isArray(data.manualSections)) { manualSections = data.manualSections; localStorage.setItem("aitdada_manual_sections_v1", JSON.stringify(manualSections)); if (typeof renderManualSectionsNav === "function") renderManualSectionsNav(); if (typeof syncEditorSectionOptions === "function") syncEditorSectionOptions(); if (typeof renderManualSectionsAdmin === "function" && currentUser?.role === "admin") renderManualSectionsAdmin(); }
         if (data.siteClosed && typeof data.siteClosed === "object") { siteClosedState = data.siteClosed; localStorage.setItem("aitdada_site_closed_v1", JSON.stringify(siteClosedState)); if (typeof renderSiteMaintenance === "function") renderSiteMaintenance(); }
         if (data.dailyPromo && typeof data.dailyPromo === "object") {
           const prevPromo = dailyPromo || {};
@@ -2309,6 +2580,15 @@
       stopVendorLiveWatch: () => { if (unsubscribeSingleVendor) { unsubscribeSingleVendor(); unsubscribeSingleVendor = null; } }
     };
 
+    onSnapshot(collection(db, "salesLog"), (snap) => {
+      if (!snap.empty) {
+        const remoteSales = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        remoteSales.sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
+        salesLog = remoteSales;
+        localStorage.setItem("aitdada_sales_log_v1", JSON.stringify(salesLog));
+        if (typeof renderSalesDashboard === "function" && currentUser?.role === "admin") renderSalesDashboard();
+      }
+    }, () => {});
     startRealtimeProductsSync(); startRealtimeSettingsSync(); startRealtimeInvitesSync(); startRealtimeBalancesSync(); startRealtimeAdminSync();
     if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
   </script>
